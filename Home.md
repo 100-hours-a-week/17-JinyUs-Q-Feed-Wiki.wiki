@@ -58,8 +58,8 @@
 
 | 기간 | 주요 작업 | 결과물 |
 |------|-----------|--------|
-| 12/22 ~ 01/04 | 서비스 기획, 기술 검토 | 기능정의서, <br> 화면설계서, github wiki 레포지토리 생성 및 100-hours-a-week Organization에 github 세팅 |
-| 01/05 ~ 01/18 | 설계 | api명세서, erd, 서버 아키텍처, FE/BE git 세팅 & github 세팅(프로젝트 생성, 레포지토리 생성), 서버 세팅, 모든 API 스웨거 작성(BE), 디스콰이엇 홍보 내용 작성(FE),  |
+| 12/22 ~ 01/04 | 서비스 기획, 기술 검토 | 1. 기능정의서 <br> 2. 화면설계서 <br> 3. github wiki 레포지토리 생성 및 100-hours-a-week Organization에 github 세팅 |
+| 01/05 ~ 01/18 | 설계 | 1. api명세서 <br> 2. erd <br> 3. 서버 아키텍처 <br> 4. FE/BE git 세팅 & github 세팅(프로젝트 생성, 레포지토리 생성) <br> 5. 서버 세팅 <br> 6. 모든 API 스웨거 작성(BE) <br> 7. 디스콰이엇 홍보 내용 작성(FE) <br> 8. FE 프로젝트 - ESLint, Prettier 적용, Semantic Release 적용 <br> 9. BE 프로젝트 - 인텔리제이 기반으로 적용, Semantic Release 적용  |
 | 01/19 ~ 02/01 | MVP 개발 | api명세서, erd, 서버 아키텍처 설계|
 | 02/02 ~ 02/08 | 1차 배포 및 출시 |
 | 02/09 ~ 02/15 | V2 업데이트 개발 |
