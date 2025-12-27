@@ -43,17 +43,18 @@ max_line_length | 120 |
 
 항목 | 규칙
 -- | --
-클래스명 | 
-변수명 및 메서드명 | 
-상수명 | 
-패키지명 | 
-탭 사용 | 
-줄 바꿈 | 
-최대 라인 길이 | 
-제어문 블록 {} | 
-연산자 배치 | 
-import 순서 | 
-주석 스타일 | 
+클래스명 | Upper Camel
+변수명 및 메서드명 | Lower Camel
+상수명 | Upper snake
+패키지명 | 한단어, 소문자
+탭 사용 | X, white space (4)
+줄 바꿈 | 8 white space
+최대 라인 길이 | 120
+제어문 블록 {} | true
+연산자 배치 | 줄 시작 배치
+import 순서 | IntelliJ 기능 대체
+주석 스타일 | JAVA Docs
+환경 변수 주입 방식 | @ConfigurationProperties
 
 ### 3. 커밋 메시지 컨벤션
 > 예시 
@@ -63,28 +64,24 @@ import 순서 |
 
 **제목 규칙**
 
-- 제목은 다음 대소문자 스타일 중 하나를 따라야 합니다:
-    - sentence-case
-    - start-case
-    - pascal-case
-    - upper-case
-    - lower-case
+- 한글로 작성한다.
 - 제목 끝에 마침표(.)를 사용하지 않습니다.
 - 제목은 최소 5자 이상이어야 합니다.
 - 전체 헤더는 72자를 초과하지 않아야 합니다.
 
 타입 | 설명
 -- | --
-build | 
-chore | 
-content | 
-docs | 
-feat | 
-fix | 
-refactor | 
-style | 
-test | 
-deploy | 
+build | O, Gradle 설정 변경(build.gradle 파일 변경)
+chore | X
+content | X 
+docs | O, README.md와 같은 문서 작업 시
+feat | O, 기능 추가
+fix | O, 버그 수정
+refactor | O, 구조 변경
+style | O, 단순 변경(rename 등)
+test | O, 테스트 코드 작성 혹은 수정
+deploy | O , CI/CD 관련 작업
+perf | O
 
 #### 커밋 메시지 형식
 <pre><code>type: 제목 (#이슈번호)
@@ -139,8 +136,9 @@ deploy |
 
 | 도구 | 역할 | 목적 |
 |------|-------------|-------------|
+| JaCoCo | 테스트 커버리지 측정 |  |
+| SonarQube | 배포가 아닌 점검 목적 | 코드 품질 향상, 보안 취약점 분석 |
+| 아래 항목은 결정 보류 |  |  |
+| Java Test Fixtures |  |  |
 | .editorconfig |  |  |
 | Checkstyle |  |  |
-| JaCoCo |  |  |
-| Java Test Fixtures |  |  |
-| SonarQube |  |  |
