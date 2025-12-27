@@ -20,7 +20,14 @@
 ## 개발 일정
 | 기간 | 주요 작업 |
 |------|-------------|
-| MM/DD ~ | 작업 내용 |
+| 12/22 ~ 01/04 | 서비스 기획, 기술 검토 |
+| 01/05 ~ 01/18 | 설계 |
+| 01/19 ~ 02/01 | MVP 개발 |
+| 02/02 ~ 02/08 | 1차 배포 및 출시 |
+| 02/09 ~ 03/01 | V2 업데이트 개발|
+| 03/02 ~ 03/08 | V2 업데이트|
+| 03/09 ~ 03/22 | V3 업데이트 개발 |
+| 03/23 ~ 03/26 | 문서 정리|
 
 <br />
 
@@ -31,34 +38,36 @@
 |-----|----------|
 | 폴더명, 파일명, 변수 및 함수명, 서버 응답 데이터 | camelCase |
 | 컴포넌트명 | PascalCase |
+| 커스텀 훅 | useCamelCase |
+| 상수 | UPPER_SNAKE_CASE |
 
 **Prettier**
 | 옵션 | 값 | 설명 |
 |-----|---|-----|
-| trailingComma |  |  |
-| tabWidth |  |  |
-| semi |  |  |
-| singleQuote |	 |  |
-| bracketSpacing |  |  |
-| jsxBracketSameLine |  |  |
-| printWidth |  |  |
+| trailingComma | es5 | 가독성 향상 |
+| tabWidth | 2 | 들여쓰기 통일 |
+| semi | true | 세미콜론 사용 |
+| singleQuote |	true | 작은 따옴표 사용 |
+| bracketSpacing | true | 객체 가독성 |
+| jsxBracketSameLine | false | JSX 정렬 |
+| printWidth | 100 | 줄 길이 제한 |
 
 **ESLint**
 | 항목 | 설정 내용 |
 |-----|--------|
-| 기본 설정 |  |
-| TypeScript 설정 |  |
-| 글로벌 환경 |  |
-| 무시 폴더 |  |
-| 플러그인 |  |
-| 커스텀 룰 |  |
+| 기본 설정 | eslint:recommended |
+| TypeScript 설정 | @typescript-eslint/recommended |
+| 글로벌 환경 | browser, es2021 |
+| 무시 폴더 | build/, dist/ |
+| 플러그인 | react, react-hooks |
+| 커스텀 룰 | unused-vars error |
 
 ### 깃 브랜치 전략
 **기본 브랜치**
 | 브랜치 | 설명 |
 |------|-----|
-| main |  |
-| dev |  |
+| main | 배포용 브랜치 |
+| dev | 게발 통합 브랜치 |
 
 **작업 브랜치 네이밍 규칙**
 | 브랜치 타입 | 네이밍 패턴 |
@@ -70,19 +79,19 @@
 ### 커밋 메세지
 | 커밋 유형 | 설명 |
 | --- | --- |
-| feat |  |
-| fix |  |
-| docs |  |
-| style |  |
-| refactor |  |
-| test |  |
-| chore |  |
-| design |  |
-| comment |  |
-| rename |  |
-| remove |  |
-| BREAKING CHANGE |  |
-| HOTFIX |  |
+| feat | 기능추가 |
+| fix | 버그 수정 |
+| docs | 문서 수정 |
+| style | 스타일 변셩 |
+| refactor | 코드 구조 개선 |
+| test | 테스트 코드 |
+| chore | 설정 변경 |
+| design | UI 작업 |
+| comment | 주석 추가 |
+| rename | 파일/변수명 변경 |
+| remove | 코드 삭제 |
+| BREAKING CHANGE | 구조적 변경 |
+| HOTFIX | 긴급 수정 |
 
 ### PR 컨벤션
 예시: Feature - 메인 페이지 UI 구현
@@ -112,15 +121,21 @@
 | 라이브러리 | 역할 / 설명 |
 |------------|------------------|
 | 예시 라이브러리명 | 설명 작성 |
-|  |  |
-|  |  |
+| React | UI구성 |
+| Axios | API 통신 |
+| React Router | 페이지 라우팅 |
 
 <br />
 
 ## 디자인 시스템
-- [1. 컬러 시스템](링크)
-- [2. 폰트 시스템](링크)
-- [3. 컴포넌트 구조](링크)
+- [1. 컬러 시스템]
+  - Primary : 결정 강조 색상
+  - Netural : 정보 최소화 및 가독성 중심
+- [2. 폰트 시스템]
+  - 제목 / 본문 / 보조 텍스트 계층 분리
+- [3. 컴포넌트 구조]
+  - Atomic Design 기반
+  - Card / Button / Modal / toast 공통 컴포넌트화
 
 <br />
 
