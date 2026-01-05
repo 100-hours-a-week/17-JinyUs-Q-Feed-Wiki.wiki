@@ -1,12 +1,11 @@
 ### Service 이름 들어갈곳
 - [Home](https://github.com/100-hours-a-week/17-team-League-of-Interview-wiki/wiki)
-
 ---
 ## WIKI
-- [FE wiki]
-- [BE wiki]
-- [AI wiki]
-- [Cl wiki]
+- [FE wiki]()
+- [BE wiki]()
+- [AI wiki]()
+- [Cl wiki]()
 
 ---
 ## 타운홀 미팅
