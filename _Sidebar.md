@@ -2,7 +2,7 @@
 - [Home](https://github.com/100-hours-a-week/17-team-League-of-Interview-wiki/wiki)
 ---
 ## WIKI
-- [FE wiki]()
+- [FE wiki](https://github.com/100-hours-a-week/17-team-League-of-Interview-wiki/wiki)
 - [BE wiki]()
 - [AI wiki]()
 - [Cl wiki]()
