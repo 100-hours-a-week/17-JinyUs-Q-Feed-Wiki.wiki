@@ -8,5 +8,5 @@
 - [Cl wiki]()
 
 ---
-### 타운홀 미팅
-- [1차 타운홀 미팅 25.01.05](https://github.com/100-hours-a-week/17-team-League-of-Interview-wiki/wiki/%ED%83%80%EC%9A%B4%ED%99%80-%EC%A3%BC%EA%B0%84-%EB%B0%9C%ED%91%9C-(25.01.05))
+### 타운홀 주간 발표
+- [**1차** 25.01.05](https://github.com/100-hours-a-week/17-team-League-of-Interview-wiki/wiki/%ED%83%80%EC%9A%B4%ED%99%80-%EC%A3%BC%EA%B0%84-%EB%B0%9C%ED%91%9C-(25.01.05))
