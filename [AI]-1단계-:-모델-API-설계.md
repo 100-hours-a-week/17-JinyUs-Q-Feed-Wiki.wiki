@@ -24,21 +24,16 @@
 - **Method:** `POST`
 - **Content-Type:** `multipart/form-data`
 
+**Request Body**
+
+| Name | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `text` | String | Y | 변환할 텍스트 내용 |
+| `voice_type` | String | N | 음성 타입 (예: `male`, `female`, `default`) |
+
 API 호출 및 응답 예시
 
-Request
-
-```json
-{
-  "status": "success",
-  "data": {
-    "text": "변환된 텍스트 내용입니다. 저희 프로젝트에서는...",
-    "char_count": 1845
-  }
-}
-```
-
--Success (200 OK)
+Success (200 OK)
 
 ```json
 {
@@ -111,7 +106,19 @@ STT 처리 실패 - (500 Internal Server Error)
 ```
 
 
+### 2.2. TTS 변환(Text-to-Speech)
+텍스트 데이터를 입력받아 면접관의 음성 파일로 변환
 
+- **URL:** `/v1/tts`
+- **Method:** `POST`
+- **Content-Type:** `application/json`
+
+**Request Body**
+
+| Name | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `text` | String | Y | 변환할 텍스트 내용 |
+| `voice_type` | String | N | 음성 타입 (예: `male`, `female`, `default`) |
 
 
 
