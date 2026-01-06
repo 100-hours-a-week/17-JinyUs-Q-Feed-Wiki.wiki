@@ -41,66 +41,6 @@ Success (200 OK)
 }
 ```
 
-파일 형식 오류 - (400 Bad Request) 
-```json
-{
-  "status": "error",
-  "error_code": "INVALID_FILE_FORMAT",
-  "message": "지원하지 않는 파일 형식입니다. m4a 또는 mp3 파일만 업로드 가능합니다.",
-  "details": {
-    "allowed_formats": ["m4a", "mp3"]
-  }
-}
-```
-
-텍스트 길이 부족 - (400 Bad Request) 
-```json
-{
-  "status": "error",
-  "error_code": "TEXT_TOO_SHORT",
-  "message": "변환된 텍스트가 최소 길이(10자)보다 짧습니다.",
-  "details": {
-    "char_count": 5
-  }
-}
-```
-
-텍스트 길이 초과 - (400 Bad Request) 
-```json
-{
-  "status": "error",
-  "error_code": "TEXT_TOO_SHORT",
-  "message": "변환된 텍스트가 최대 길이(2000자)보다 짧습니다.",
-  "details": {
-    "char_count": 2345
-  }
-}
-```
-
-파일 크기 초과 - (413 Payload Too Large)
-```json
-{
-  "status": "error",
-  "error_code": "FILE_TOO_LARGE",
-  "message": "파일 크기가 최대 허용 크기(10MB)를 초과했습니다.",
-  "details": {
-    "file_size_mb": 12.5,
-  }
-}
-```
-
-STT 처리 실패 - (500 Internal Server Error)
-```json
-{
-  "status": "error",
-  "error_code": "STT_PROCESSING_FAILED",
-  "message": "음성 변환 중 오류가 발생했습니다.",
-  "details": {
-      "reason": "음성을 인식할 수 없습니다. 명확한 음성으로 다시 시도해주세요."
-  }
-}
-```
-
 
 ### 2.2. TTS 변환(Text-to-Speech)
 텍스트 데이터를 입력받아 면접관의 음성 파일로 변환
