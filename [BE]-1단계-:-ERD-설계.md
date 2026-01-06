@@ -8,9 +8,8 @@
 
 ### 문제(Question) 테이블
 
-- 복합 인덱스( Question Id, Question Category)
+- 단일 인덱스( Question Category )
     - 유저별 푼 문제를 문제 카테고리별 정렬 조회하는 요구사항 존재하여 인덱스 채택
-    - 답변에서 Join으로 문제를 확인하여 Join 순서를 고려하여 복합 인덱스로 지정
 
 ### 답변(Answer) 테이블
 
