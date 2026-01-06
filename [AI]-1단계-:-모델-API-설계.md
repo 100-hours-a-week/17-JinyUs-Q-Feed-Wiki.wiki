@@ -142,13 +142,24 @@ Success (200 OK)
 | Name | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `user_id` | Integer | Y | 사용자 고유 식별자 (Vector DB 네임스페이스 분리용) |
-| `portfolio_summary` | String | Y | 자기소개 또는 요약 내용 |
 | `projects` | Array | N | 프로젝트 경험 목록 |
 | `projects[].title` | String | Y | 프로젝트 명 |
-| `projects[].description` | String | Y | 프로젝트 상세 설명 (AI 질문 생성의 핵심 소스) |
 | `projects[].tech_stack` | Array | N | 사용 기술 스택 목록 (예: ["Java", "Spring"]) |
+| `projects[].description` | String | Y | 프로젝트 상세 설명 (AI 질문 생성의 핵심 소스) |
 
+API 호출 및 응답 예시
 
+Success (200 OK)
 
+```json
+{
+  "status": "success",
+  "data": {
+    "synced_at": "2025-01-06T15:30:00Z",
+    "vector_count": 15,
+    "message": "포트폴리오 데이터가 성공적으로 임베딩되었습니다."
+  }
+}
+```
 
 
