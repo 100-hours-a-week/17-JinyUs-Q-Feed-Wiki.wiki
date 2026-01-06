@@ -24,7 +24,19 @@
 - **Method:** `POST`
 - **Content-Type:** `multipart/form-data`
 
-**Response Example**
+API 호출 및 응답 예시
+
+Request
+
+```json
+{
+  "status": "success",
+  "data": {
+    "text": "변환된 텍스트 내용입니다. 저희 프로젝트에서는...",
+    "char_count": 1845
+  }
+}
+```
 
 -Success (200 OK)
 
@@ -82,6 +94,18 @@
   "message": "파일 크기가 최대 허용 크기(10MB)를 초과했습니다.",
   "details": {
     "file_size_mb": 12.5,
+  }
+}
+```
+
+STT 처리 실패 - (500 Internal Server Error)
+```json
+{
+  "status": "error",
+  "error_code": "STT_PROCESSING_FAILED",
+  "message": "음성 변환 중 오류가 발생했습니다.",
+  "details": {
+      "reason": "음성을 인식할 수 없습니다. 명확한 음성으로 다시 시도해주세요."
   }
 }
 ```
