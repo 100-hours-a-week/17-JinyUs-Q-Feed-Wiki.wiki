@@ -177,4 +177,20 @@ Success (200 OK)
 | `question_text` | String | Y | 직전에 AI가 했던 질문 내용 |
 | `answer_text` | String | Y | 사용자가 답변한 내용 (STT 변환 결과) |
 
+API 호출 및 응답 예시
+
+Success (200 OK)
+
+```json
+{
+  "status": "success",
+  "data": {
+    "interview_id" : interview_1,
+    "action": "N", // 피드백을 진행중인지 아닌지
+    "next_question": "단순히 속도 향상 목적이라면 로컬 캐시(Local Cache)도 있었을 텐데, 굳이 Redis(Global Cache)를 선택하신 구체적인 이유가 있을까요?",
+    "analysis": "Redis 사용 이유는 답변했으나, 다른 대안 기술과의 비교/선택 근거가 부족하여 추가 검증이 필요함."
+  }
+}
+```
+
 
