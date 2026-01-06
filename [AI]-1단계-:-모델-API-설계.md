@@ -25,8 +25,7 @@
 
 | Name | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `text` | String | Y | 변환할 텍스트 내용 |
-| `voice_type` | String | N | 음성 타입 (예: `male`, `female`, `default`) |
+| `file` | string | Y | 변환할 텍스트 파일 |
 
 API 호출 및 응답 예시
 
@@ -115,7 +114,6 @@ STT 처리 실패 - (500 Internal Server Error)
 | Name | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `text` | String | Y | 변환할 텍스트 내용 |
-| `voice_type` | String | N | 음성 타입 (예: `male`, `female`, `default`) |
 
 API 호출 및 응답 예시
 
