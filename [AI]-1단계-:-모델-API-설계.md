@@ -162,7 +162,7 @@ Success (200 OK)
 }
 ```
 
-### 2.5. 면접 꼬리질문 생성 (Follow-up Question) - v2
+### 2.4. 면접 꼬리질문 생성 (Follow-up Question) - v2
 사용자의 직전 답변(`answer_text`)을 분석하고, 이전에 동기화된 포트폴리오(RAG)를 참조하여 심층 꼬리질문을 생성합니다. 답변이 충분치 않다면 재질문을, 충분하다면 다음 주제로 넘어가는 판단을 수행합니다.
 
 - **URL:** `/v2/interview/follow-up`
@@ -192,5 +192,68 @@ Success (200 OK)
   }
 }
 ```
+
+### 2.6. 피드백 생성 완료 (Callback) - v2
+AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
+
+- **URL:** `/v2/interview/feedback/generate`
+- **Method:** `POST`
+- **Type:** Server-to-Server (Internal API)
+- **Content-Type:** `application/json`
+
+
+**Request Body**
+Name | Type | Required | Description
+-- | -- | -- | --
+user_id | Long | Y | 사용자 ID (요청 원본 유지)
+problem_id | Long | Y | 문제 ID (요청 원본 유지)
+metrics | Array | Y | 정량 지표 리스트
+metrics[].name | String | Y | 지표 명 (예: "개념 정확도", "논리성")
+metrics[].score | Integer | Y | 지표 점수 (0~100)
+bad_case_id | Integer | N | Bad Case 번호 (정상일 경우 null 또는 0)
+feedback | Object | Y | 텍스트 피드백 객체
+feedback.strengths | String | N | 잘한 점 (Bad Case일 경우 null)
+feedback.improvements | String | Y | 개선해야 할 점
+
+API 호출 및 응답 예시
+
+Success (200 OK)
+
+```json
+{
+  "status": "success",
+  "message": "피드백 데이터가 성공적으로 저장되었습니다."
+}
+```
+
+
+### 2.6. 피드백 생성 요청 (Trigger) - v2
+백엔드 서버가 AI 서버에게 특정 면접 세션에 대한 피드백 생성을 요청합니다. AI 서버는 요청을 수신하면 즉시 응답(202 Accepted)을 보내고, 백그라운드에서 분석 작업을 시작합니다.
+
+- **URL:** `/v2/interview/feedback/request`
+- **Method:** `POST`
+- **Content-Type:** `application/json`
+
+**Request Body**
+| Name | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `user_id` | Long | Y | 사용자 ID (식별자) |
+| `problem_id` | Long | Y | 문제 ID (식별자) |
+| `category` | String | Y | 문제 카테고리 명 (예: "Network", "DB") |
+| `question` | String | Y | 문제 질문 텍스트 |
+| `answer` | String | Y | 사용자의 답변 텍스트 |
+
+API 호출 및 응답 예시
+
+Success (200 OK)
+
+```json
+{
+  "status": "success",
+  "http_code": 202,
+  "message": "분석 요청이 접수되었습니다."
+}
+```
+
 
 
