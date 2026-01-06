@@ -193,7 +193,7 @@ Success (200 OK)
 }
 ```
 
-### 2.6. 피드백 생성 완료 (Callback) - v2
+### 2.5. 피드백 생성 완료 (Callback) - v2
 AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
 
 - **URL:** `/v2/interview/feedback/generate`
