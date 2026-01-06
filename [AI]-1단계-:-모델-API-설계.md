@@ -162,4 +162,19 @@ Success (200 OK)
 }
 ```
 
+### 2.5. 면접 꼬리질문 생성 (Follow-up Question) - v2
+사용자의 직전 답변(`answer_text`)을 분석하고, 이전에 동기화된 포트폴리오(RAG)를 참조하여 심층 꼬리질문을 생성합니다. 답변이 충분치 않다면 재질문을, 충분하다면 다음 주제로 넘어가는 판단을 수행합니다.
+
+- **URL:** `/v2/interview/follow-up`
+- **Method:** `POST`
+- **Content-Type:** `application/json`
+
+**Request Body**
+
+| Name | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `interview_id` | String | Y | 면접 세션 ID (대화 맥락 유지용) |
+| `question_text` | String | Y | 직전에 AI가 했던 질문 내용 |
+| `answer_text` | String | Y | 사용자가 답변한 내용 (STT 변환 결과) |
+
 
