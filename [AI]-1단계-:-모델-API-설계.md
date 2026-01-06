@@ -4,22 +4,28 @@
 
 2. API 호출/응답 예시
 
-2.1. POST /api/v1/stt
-- Content-Type: multipart/form-data
+2.1. POST /v1/stt
 - 음성 파일을 텍스트로 변환
-- headers
-`Content-Type: multipart/form-data`
 
-Response
-1) Success (200 OK)
-'{
-  "status": "success",
-  "data": {
-    "text": "변환된 텍스트 내용",
-    "char_count": 1234,
-    "duration_seconds": 45.2
-  }
-}'
-2) 
+```json
+{  "status": "success",  
+   "data": {    "text": "변환된 텍스트 내용입니다. 저희 프로젝트에서는...",    "char_count": 1845,    "duration_seconds": 45.2  }
+}
+```
+
+2.2 POST /v1/tts
+- 텍스트를 음성 파일로 변환
+
+2.3 POST /v1/portfolio/sync
+- 사용자의 포트폴리오 데이터를 AI 서버에 동기화하여 RAG DB 업데이트
+
+2.4 PUT/v1/portfolio/sync.. 고민쓰..
+
+2.5 POST /v1/interview/follow-up
+- 사용자의 답변을 분석하여 꼬리질문을 생성하거나 피드백 단계로 전환
+
+2.6 POST /api/v1/interview/feedback/generate
+- AI 서버가 피드백 생성 완료 후 BE에 결과를 전송하는 Callback API
+
 
 
