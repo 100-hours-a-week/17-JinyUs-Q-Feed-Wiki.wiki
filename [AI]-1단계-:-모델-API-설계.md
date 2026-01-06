@@ -1,6 +1,3 @@
-1. API 엔드포인트 목록 및 기능 설명
-
-
 # 모델 API 설계
 
 ## 1. API 엔드포인트 목록 및 기능 설명
@@ -120,5 +117,19 @@ STT 처리 실패 - (500 Internal Server Error)
 | `text` | String | Y | 변환할 텍스트 내용 |
 | `voice_type` | String | N | 음성 타입 (예: `male`, `female`, `default`) |
 
+API 호출 및 응답 예시
+
+Success (200 OK)
+
+```json
+{
+  "status": "success",
+  "data": {
+    "audio_url": "[https://storage.example.com/generated/tts_12345.mp3](https://storage.example.com/generated/tts_12345.mp3)",
+    "format": "mp3",
+    "duration_seconds": 4.2
+  }
+}
+```
 
 
