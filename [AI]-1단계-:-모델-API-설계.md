@@ -12,14 +12,14 @@
 
 Response
 1) Success (200 OK)
-`{`
-  `"status": "success",`
-  `"data": {`
-    `"text": "변환된 텍스트 내용",`
-    `"char_count": 1234,`
-    `"duration_seconds": 45.2`
-  `}`
-`}`
+'{
+  "status": "success",
+  "data": {
+    "text": "변환된 텍스트 내용",
+    "char_count": 1234,
+    "duration_seconds": 45.2
+  }
+}'
 2) 
 
 
