@@ -130,4 +130,25 @@ Success (200 OK)
 }
 ```
 
+### 2.3. 포트폴리오 동기화 (RAG DB Update)
+사용자의 포트폴리오 데이터(3개의 프로젝트)를 AI 서버로 전송합니다. AI 서버는 이 데이터를 임베딩(Embedding)하여 벡터 DB(Vector DB)를 최신 상태로 동기화합니다.
+
+- **URL:** `/v2/portfolio/sync`
+- **Method:** `POST`
+- **Content-Type:** `application/json`
+
+**Request Body**
+
+| Name | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `user_id` | Integer | Y | 사용자 고유 식별자 (Vector DB 네임스페이스 분리용) |
+| `portfolio_summary` | String | Y | 자기소개 또는 요약 내용 |
+| `projects` | Array | N | 프로젝트 경험 목록 |
+| `projects[].title` | String | Y | 프로젝트 명 |
+| `projects[].description` | String | Y | 프로젝트 상세 설명 (AI 질문 생성의 핵심 소스) |
+| `projects[].tech_stack` | Array | N | 사용 기술 스택 목록 (예: ["Java", "Spring"]) |
+
+
+
+
 
