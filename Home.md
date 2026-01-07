@@ -39,8 +39,8 @@
 | jiny.shin | 클라우드 | - |
 | caleb.son | 클라우드 | - |
 | mark.kim | 클라우드 | - |
-| calude.kim | 풀스택 | - |
-| theo.hwang | 풀스택 | - |
+| calude.kim | 풀스택(FE/BE) | BE |
+| theo.hwang | 풀스택(FE/BE) | BE |
 | nonny.kim | 인공지능 | - |
 
 <br>
