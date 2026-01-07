@@ -1,7 +1,7 @@
 # 시스템 구성 명세
 
 ## 전체 서비스 아키텍처 다이어그램
-<img width="1166" height="1174" alt="image" src="https://github.com/user-attachments/assets/bf468f9c-d79c-4fec-ae1b-70ba48720e5a" />
+<img width="800" height="805" alt="image" src="https://github.com/user-attachments/assets/bf468f9c-d79c-4fec-ae1b-70ba48720e5a" />
 
 ## 1. 클라우드 서비스 선택 - AWS
 
