@@ -672,7 +672,6 @@ sudo systemctl start qfeed-api
 sudo systemctl start qfeed-worker
 ```
 
-
 6) 헬스체크
 ```bash
 curl -fsS https://api.example.com/health
@@ -688,3 +687,21 @@ sudoln -sf /etc/nginx/sites-available/qfeed_prod.conf /etc/nginx/sites-enabled/q
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+# 6. 수작업 배포 아키텍처 다이어그램
+
+## 6.1 전체 시스템 구성도
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/03336018-fad8-4c94-ade4-3f34c93e8268" />
+
+## 6.2 배포 프로세스 다이어그램
+서버 배포 전/중/후의 각 컴포넌트 상태와 단계별 작업을 시간 순서로 표현한 다이어그램
+
+### 6.2.1 3단계 배포 단계별 작업
+| 구분 | 목차 | 주요 작업 | 담당 |
+| --- | --- | --- | --- |
+| **배포 전** | 4.5.2 | 체크리스트 확인, 배포 공지 | 배포 담당 |
+| **배포 수행** | 4.5.3 | [[deploy.sh](http://deploy.sh/)](http://deploy.sh) 실행 (자동화) | 배포 담당 |
+| **배포 후** | 4.5.4 | 스모크 테스트, 점검 OFF, 완료 공지 | QA/AI 담당 |
+
+### 6.2.2 컴포넌트 상태 다이어그램
+각 컴포넌트별 상태 변화를 보여주는 다이어그램
