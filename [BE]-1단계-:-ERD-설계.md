@@ -50,9 +50,11 @@ Identifier(ID)
 
 ### 닉네임 길이: 카카오 제약 기준
 
-- Kakao 닉네임 최대 길이인 200자를 기준으로 VARCHAR(600)으로 설계했습니다.
-- UTF-8mb4 기준 한글 1글자 = 3바이트이므로, 200글자 × 3바이트 = 600바이트입니다.
+- Kakao 닉네임 최대 길이인 200자를 기준으로 VARCHAR(800)으로 설계했습니다.
+    - [Kakao Developers](https://devtalk.kakao.com/t/null/127693/2)
+- UTF-8mb4 기준 한글 1글자 = 3바이트이므로, 200글자 × 4바이트 = 800바이트입니다.
 - 이모지 등 특수문자 포함 시에도 안전한 저장을 보장합니다.
+    - [MySQL Docs](https://dev.mysql.com/doc/refman/9.3/en/charset-unicode-utf8mb4.html)
 
 ---
 
@@ -61,7 +63,7 @@ Identifier(ID)
 | 계정 인조 식별자 | acct_id | BIGINT | USER_ACCT | Y |  | Y |  | AUTO_INCREMENT |
 | 상태 코드 | acct_status_cd | Number | USER_ACCT | Y |  |  |  |  |
 | 파일 식별자 | file_id | BIGINT | FILE | Y |  |  | Y |  |
-| 닉네임 | acct_nick_nm | VARCHAR(600) | USER_ACCT | Y |  |  |  |  |
+| 닉네임 | acct_nick_nm | VARCHAR(800) | USER_ACCT | Y |  |  |  |  |
 | 생성일자 | acct_create_at | TIMESTAMP | USER_ACCT | Y | CURRENT_TIMESTAMP |  |  |  |
 | 삭제일자 | acct_delete_at | TIMESTAMP | USER_ACCT |  |  |  |  |  |
 
