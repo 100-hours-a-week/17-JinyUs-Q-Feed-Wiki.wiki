@@ -65,7 +65,7 @@
 
 ## 3. 인프라 구성 요소
 - **VPC + 퍼블릭 서브넷 + IGW + 보안 그룹**
-- **EC2(t4g.small, AL2023) + EBS**
+- **EC2(t4g.small, Ubuntu) + EBS**
 - 그 위에 **Nginx / React / Spring Boot / FastAPI / DB(기술 스택 미확정)** 프로세스
 
 ## 4. Nginx 리버스 프록시
