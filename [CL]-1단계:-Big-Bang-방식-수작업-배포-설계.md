@@ -697,11 +697,81 @@ sudo systemctl reload nginx
 서버 배포 전/중/후의 각 컴포넌트 상태와 단계별 작업을 시간 순서로 표현한 다이어그램
 
 ### 6.2.1 3단계 배포 단계별 작업
-| 구분 | 목차 | 주요 작업 | 담당 |
-| --- | --- | --- | --- |
-| **배포 전** | 4.5.2 | 체크리스트 확인, 배포 공지 | 배포 담당 |
-| **배포 수행** | 4.5.3 | deploy.sh 실행 (자동화) | 배포 담당 |
-| **배포 후** | 4.5.4 | 스모크 테스트, 점검 OFF, 완료 공지 | QA/AI 담당 |
+구분 | 단계 | 주요 작업 | 상태
+-- | -- | -- | --
+배포 전 | 4.5.2 | 코드 기준 확정, 릴리즈 준비/빌드, 체크리스트 | 서비스 ON
+배포 수행 | 4.5.3 | 점검ON → 중지 → 링크스위치 → 재시작 → 헬스체크 | 다운타임
+배포 후 | 4.5.4 | 프로세스/로그/리소스 확인, 스모크테스트, AI확인, 점검OFF, 공지 | 서비스 ON
+
+```mermaid
+flowchart LR
+    subgraph BEFORE["4.5.2 배포 전"]
+        direction TB
+        B1["코드 기준 확정"]
+        B2["릴리즈 준비/빌드"]
+        B3["배포 체크리스트"]
+        B1 --> B2 --> B3
+    end
+    
+    subgraph DEPLOY["4.5.3 배포 수행"]
+        direction TB
+        D1["1. 점검 페이지 ON"]
+        D2["2. 서비스 중지"]
+        D3["3. 링크 스위치"]
+        D4["4. 서비스 재시작"]
+        D5["5. 헬스체크"]
+        D1 --> D2 --> D3 --> D4 --> D5
+    end
+    
+    subgraph AFTER["4.5.4 배포 후"]
+        direction TB
+        A1["1. 프로세스 확인"]
+        A2["2. 로그 확인"]
+        A3["3. 헬스체크 재확인"]
+        A4["4. 리소스 확인"]
+        A5["5. 스모크 테스트"]
+        A6["6. AI 결과 확인"]
+        A7["7. 점검 페이지 OFF"]
+        A8["8. 배포 완료 공지"]
+        A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8
+    end
+    
+    BEFORE -->|"서비스 ON 상태"| DEPLOY
+    DEPLOY -->|"헬스체크 통과"| AFTER
+```
 
 ### 6.2.2 컴포넌트 상태 다이어그램
 각 컴포넌트별 상태 변화를 보여주는 다이어그램
+
+```mermaid
+flowchart LR
+    subgraph BEFORE["배포 전 - 서비스 ON"]
+        direction TB
+        B_N["Nginx: 운영"]
+        B_A["API: 실행"]
+        B_W["Worker: 실행"]
+        B_D["DB: 유지"]
+        B_V["current -> v1.0"]
+    end
+    
+    subgraph DURING["배포 중 - 다운타임"]
+        direction TB
+        D_N["Nginx: 점검모드"]
+        D_A["API: 중지 -> 시작"]
+        D_W["Worker: 중지 -> 시작"]
+        D_D["DB: 유지"]
+        D_V["current -> v1.1"]
+    end
+    
+    subgraph AFTER["배포 후 - 서비스 ON"]
+        direction TB
+        A_N["Nginx: 운영"]
+        A_A["API: 실행"]
+        A_W["Worker: 실행"]
+        A_D["DB: 유지"]
+        A_V["current -> v1.1"]
+    end
+    
+    BEFORE -->|"점검ON / 중지 / 링크스위치"| DURING
+    DURING -->|"재시작 / 헬스체크 / 점검OFF"| AFTER
+```
