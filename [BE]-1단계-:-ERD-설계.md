@@ -1,7 +1,8 @@
 ERD
  - [ERD Cloud Link](https://www.erdcloud.com/d/bXiZqs7FNFkdGngFD)
 
-- Identifier(ID) : BIGINT
+Identifier(ID)
+    - BIGINT
     - 서비스 확장성 고려
     - INT에서 BIGINT 변경 시 비용 높음
         - INT : 최대 값 약 42억(Unsigned)/21억(signed)
