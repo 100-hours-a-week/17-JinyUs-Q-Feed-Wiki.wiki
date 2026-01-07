@@ -41,7 +41,7 @@ Identifier(ID)
 ### 계정 상태 관리: Enum vs DB
 
 - `acct_status_cd`를 NUMBER 타입으로 설계하고 Application에서 Enum으로 관리합니다.
-- 계정 상태는 시스템 고정 값(1:활성, 2:휴면, 3:정지, 9:탈퇴)으로 변경 빈도가 낮고 무배포 변경 요구사항이 없습니다.
+- 계정 상태는 시스템 고정 값(ACTIVE:활성, DORMANT:휴면, SUSPENDED:정지, WITHDRAWN:탈퇴)으로 변경 빈도가 낮고 무배포 변경 요구사항이 없습니다.
 - Enum 방식의 장점:
     - 타입 안정성 보장 (컴파일 타임 검증)
     - IDE 자동완성 지원
@@ -50,20 +50,19 @@ Identifier(ID)
 
 ### 닉네임 길이: 카카오 제약 기준
 
-- Kakao 닉네임 최대 길이인 200자를 기준으로 VARCHAR(800)으로 설계했습니다.
+- Kakao 닉네임 최대 길이인 200자를 기준으로 VARCHAR(200)으로 설계했습니다.
     - [Kakao Developers](https://devtalk.kakao.com/t/null/127693/2)
-- UTF-8mb4 기준 한글 1글자 = 3바이트이므로, 200글자 × 4바이트 = 800바이트입니다.
+    - [MySQL Docs](https://dev.mysql.com/doc/refman/8.4/en/char.html)
 - 이모지 등 특수문자 포함 시에도 안전한 저장을 보장합니다.
-    - [MySQL Docs](https://dev.mysql.com/doc/refman/9.3/en/charset-unicode-utf8mb4.html)
 
 ---
 
 | **컬럼명** | **컬럼ID** | **타입 및 길이** | **Domain** | **Not Null** | **Default** | **PK** | **FK** | **제약 조건** |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 계정 인조 식별자 | acct_id | BIGINT | USER_ACCT | Y |  | Y |  | AUTO_INCREMENT |
-| 상태 코드 | acct_status_cd | Number | USER_ACCT | Y |  |  |  |  |
+| 상태 코드 | acct_status_cd | VARCHAR(20) | USER_ACCT | Y |  |  |  |  |
 | 파일 식별자 | file_id | BIGINT | FILE | Y |  |  | Y |  |
-| 닉네임 | acct_nick_nm | VARCHAR(800) | USER_ACCT | Y |  |  |  |  |
+| 닉네임 | acct_nick_nm | VARCHAR(200) | USER_ACCT | Y |  |  |  |  |
 | 생성일자 | acct_create_at | TIMESTAMP | USER_ACCT | Y | CURRENT_TIMESTAMP |  |  |  |
 | 삭제일자 | acct_delete_at | TIMESTAMP | USER_ACCT |  |  |  |  |  |
 
