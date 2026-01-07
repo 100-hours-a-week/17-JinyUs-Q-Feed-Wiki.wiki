@@ -263,7 +263,7 @@ Route 53 | 도메인 호스팅 | 호스팅 영역 | $0.50
         - 서버 CPU/RAM 사용(빌드 중 부하)로 일시적 응답 지연 가능
         - 저트래픽 시간대(새벽) 배포로 완화
 - 배포 전 확인 항목
-    - 🔴[4.5.7 배포 체크리스트](링크 추가 필요)
+    - [4.5.7 배포 체크리스트](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-1%EB%8B%A8%EA%B3%84:-Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC-%EC%84%A4%EA%B3%84#457-%EB%B0%B0%ED%8F%AC-%EC%B2%B4%ED%81%AC%EB%A6%AC%EC%8A%A4%ED%8A%B8)
 
 <h3>4.5.3 배포 수행 단계 (다운타임 구간)</h3>
 <ul>
