@@ -634,3 +634,57 @@ A, B 케이스는 하위 항목 중 하나라도 충족되면 **롤백을 즉시
     - 이미 점검 페이지 OFF를 했다면, 롤백 시작 전에 점검 페이지 ON을 다시 건다.
 - 컴포넌트별 롤백 방법
 - 이전 버전 보관 정책
+
+## 5.5 롤백 절차
+
+1) 점검 페이지 ON
+
+- 사용자 혼란을 줄이고, 롤백 중 요청을 차단한다.
+
+```bash
+sudoln -sf /etc/nginx/sites-available/qfeed_maintenance.conf /etc/nginx/sites-enabled/qfeed.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+2) 이전 정상 릴리즈 확인
+
+- 릴리즈 목록을 보고 “마지막으로 정상 동작했던 timestamp”를 선택한다.
+
+```bash
+ls -lt /srv/qfeed/releases |head
+```
+
+3) 서비스 중지
+```bash
+sudo systemctl stop qfeed-api
+sudo systemctl stop qfeed-worker
+```  
+
+4) `current` 링크를 이전 릴리즈로 되돌리기
+```bash
+ln -sfn /srv/qfeed/releases/<PREV_TS> /srv/qfeed/current
+```
+
+5) 서비스 재시작
+```bash
+sudo systemctl start qfeed-api
+sudo systemctl start qfeed-worker
+```
+
+
+6) 헬스체크
+```bash
+curl -fsS https://api.example.com/health
+```
+
+7) 스모크 테스트(최소)
+- 로그인/질문조회/답변제출 3개만이라도 우선 확인(1~3분 내)
+- 통과하면 전체 5개 테스트로 확장
+
+8) 점검 페이지 OFF(서비스 오픈)
+```bash
+sudoln -sf /etc/nginx/sites-available/qfeed_prod.conf /etc/nginx/sites-enabled/qfeed.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
