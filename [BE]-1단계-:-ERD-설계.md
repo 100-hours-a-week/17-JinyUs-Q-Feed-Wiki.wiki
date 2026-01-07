@@ -1,5 +1,6 @@
 ERD
  - [ERD Cloud Link](https://www.erdcloud.com/d/bXiZqs7FNFkdGngFD)
+ - ![image](https://github.com/user-attachments/assets/90540b0f-0b0f-4d66-8064-080df4bf7b89)
 
 
 - Identifier(ID)
