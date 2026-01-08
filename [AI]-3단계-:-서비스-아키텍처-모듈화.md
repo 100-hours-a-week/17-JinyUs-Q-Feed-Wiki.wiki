@@ -1,5 +1,5 @@
-AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API Gateway)와 통신하여 음성 인식, 포트폴리오 기반 개인화, 꼬리질문 생성, AI 피드백 생성 기능을 제공합니다.
-
+> AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API Gateway)와 통신하여 음성 인식, 포트폴리오 기반 개인화, 꼬리질문 생성, AI 피드백 생성 기능을 제공합니다.
+>
 ## 1. 서비스 아키텍처 다이어그램
 
 <img width="835" height="609" alt="스크린샷 2026-01-08 오후 4 13 45" src="https://github.com/user-attachments/assets/887c78f9-3cc1-4565-84b9-99891fa4f8eb" />
