@@ -1668,10 +1668,10 @@ USER_DEVICE의 한 Row는 **하나의 푸시 방식만 대표**합니다.
 | device_push_p256dh | Web Push 암호화를 위한 공개키(p256dh)입니다. 브라우저가 생성하여 제공하는 공개키로, 서버가 메시지를 암호화할 때 사용됩니다. device_push_type_cd = WEBPUSH 인 경우 필수 값이며, 없을 경우 Web Push 메시지 생성이 불가능합니다. |
 | device_push_auth | Web Push 암호화를 위한 auth secret입니다. 메시지별 암호화 키 파생에 사용되는 보조 비밀값으로, p256dh와 함께 Web Push 보안 규격(AES-GCM)에 필수 요소입니다. device_push_type_cd = WEBPUSH 인 경우 필수 값입니다. |
 | device_push_expired_at | Web Push 구독 만료 시각입니다. 브라우저가 제공하는 expirationTime 값으로, 구독 만료 여부 판단 및 정리 정책에 활용됩니다. 값이 존재하고 현재 시각이 초과된 경우 발송 대상에서 제외하거나 재구독을 유도합니다. |
-| device_use_yn | 푸시 발송 가능 여부 플래그입니다. 기본값은 TRUE이며, 발송 실패 결과에 따라 비활성화됩니다. FALSE로 설정되는 대표 사례는 다음과 같습니다: APNs/FCM의 Invalid/Unregistered/NotRegistered 응답, Web Push의 410 Gone 또는 404 Not Found 응답. 비활성 엔드포인트는 발송 대상에서 제외하여 실패율 감소 및 불필요한 호출을 방지합니다. |
+| use_yn | 푸시 발송 가능 여부 플래그입니다. 기본값은 TRUE이며, 발송 실패 결과에 따라 비활성화됩니다. FALSE로 설정되는 대표 사례는 다음과 같습니다: APNs/FCM의 Invalid/Unregistered/NotRegistered 응답, Web Push의 410 Gone 또는 404 Not Found 응답. 비활성 엔드포인트는 발송 대상에서 제외하여 실패율 감소 및 불필요한 호출을 방지합니다. |
 | device_token_updated_at | 푸시 식별자(토큰 또는 구독 정보) 마지막 갱신 일시입니다. 네이티브 앱에서는 토큰 변경 시, Web Push에서는 재구독 시 업데이트됩니다. 토큰/구독 회전 주기 추적, 오래된 엔드포인트 식별에 활용됩니다. |
 | device_last_seen_at | 디바이스/브라우저 마지막 활동 일시입니다. 앱 실행, PWA 접속, API 호출, 푸시 수신 확인 등 사용자의 실제 활동이 있을 때마다 업데이트됩니다. 장기 미사용 엔드포인트를 식별하여 자동 비활성화 또는 삭제하는 정리 정책에 활용됩니다. |
-| device_created_at | 푸시 엔드포인트 최초 등록 일시입니다. 기본값으로 CURRENT_TIMESTAMP가 자동 설정됩니다. 최초 등록 시점을 추적하며, 엔드포인트 수명 분석, 등록 이력 관리, 이상 패턴 탐지 등에 활용됩니다. |
+| created_at | 푸시 엔드포인트 최초 등록 일시입니다. 기본값으로 CURRENT_TIMESTAMP가 자동 설정됩니다. 최초 등록 시점을 추적하며, 엔드포인트 수명 분석, 등록 이력 관리, 이상 패턴 탐지 등에 활용됩니다. |
 
 ---
 
