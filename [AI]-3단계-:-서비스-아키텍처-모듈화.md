@@ -64,7 +64,7 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 |------|------|
 | **책임** | 사용자 답변에 대한 정량적 평가 및 피드백 생성 |
 | **핵심 기능** | 5가지 평가 지표(정확성, 논리성, 구체성, 완결성, 명확성) 기반 루브릭 평가, 피드백 텍스트 생성 |
-| **API** | `/v1/interview/feedback/request`<br>`/v2/interview/feedback/generate`|
+| **API** | `/v1/interview/feedback/request`(JAVA SPRING->FastAPI)<br>`/v2/interview/feedback/generate`(FastAPI->JAVA SPRING)|
 | **기술 스택** | |
 
 **하위 컴포넌트**:
