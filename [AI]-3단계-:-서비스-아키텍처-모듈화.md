@@ -109,4 +109,35 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 
 ## 3. 모듈 간 인터페이스 설계
 
+### 3.1 API 명세 요약
+
+| API Endpoint | Method | 설명 | 호출 주체 |
+|--------------|--------|------|-----------|
+| `/v1/stt` | POST | 음성 파일 → 텍스트 변환 | API Gateway |
+| `/v1/interview/feedback/request` | POST | AI 피드백 생성 요청 (v1 연습모드) | API Gateway |
+| `/v2/portfolio/sync` | POST | 포트폴리오 RAG DB 동기화 | API Gateway |
+| `/v2/interview/follow-up` | POST | 꼬리질문 생성 요청 | API Gateway |
+| `/v2/interview/feedback/generate` | POST | 피드백 생성 완료 콜백 | AI Server → API Gateway |
+
+### 3.2 통신 방식
+
+```
+┌─────────────────┐      HTTP/REST       ┌─────────────────┐
+│   API Gateway   │ ◄──────────────────► │    AI Server    │
+│  (Spring Boot)  │                      │    (FastAPI)    │
+└─────────────────┘                      └─────────────────┘
+                                                  │
+                                                  │  Stateless 처리
+                                                  ▼
+                                         ┌─────────────────┐
+                                         │    VectorDB     │
+                                         └─────────────────┘
+```
+
+**설계 원칙**:
+- **API Gateway**: 면접 세션 상태와 대화 이력을 JAVA백엔드에서 관리, AI 서버 호출 시 필요한 컨텍스트(현재 질문, 답변, 면접 세션 ID)를 함께 전달
+- **AI Server**: Stateless로 유지하여 수평 확장에 용이하게 설계(DB조회 최소화), 요청마다 필요한 모든 정보를 전달받아 처리
+
+---
+
 
