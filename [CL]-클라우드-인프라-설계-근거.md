@@ -73,7 +73,7 @@
 
 <ul>
 <li>
-<p>2 vCPU / 2GB 기준 CPU/메모리 사용량 추산</p>
+<p><strong>2 vCPU / 2GB 기준 CPU/메모리 사용량 추산</strong></p>
 <ul>
 <li>v1 DAU 설정 : 90명</li>
 <li>피크 동시 접속자 수(CCU) : 12명으로 상정</li>
