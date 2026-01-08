@@ -2,8 +2,7 @@
 >
 ## 1. 서비스 아키텍처 다이어그램
 
-<img width="835" height="609" alt="스크린샷 2026-01-08 오후 4 13 45" src="https://github.com/user-attachments/assets/887c78f9-3cc1-4565-84b9-99891fa4f8eb" />
-
+<img width="652" height="479" alt="스크린샷 2026-01-08 오후 5 34 54" src="https://github.com/user-attachments/assets/de7a4662-f40b-4d7d-a83d-8536a663de72" />
 
 ## 2. 모듈별 책임과 기능
 
