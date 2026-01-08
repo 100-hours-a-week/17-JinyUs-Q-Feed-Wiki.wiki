@@ -3,9 +3,6 @@
 ## ERD Image
 ![image](https://github.com/user-attachments/assets/90540b0f-0b0f-4d66-8064-080df4bf7b89)
 
-
-# ERD DB 설계 2차 제출(26-01-08)
-
 - Identifier(ID)
     - BIGINT
     - 서비스 확장성 고려
