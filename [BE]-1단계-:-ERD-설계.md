@@ -1538,7 +1538,7 @@ QUESTION 삭제
 | idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 생성된 포트폴리오 조회, 특정 기간 가입 사용자 통계 등에 사용됩니다. |
 
 
-# USER_DEVICE 테이블 (Token + Web Push 공존 버전)
+# USER_DEVICE 테이블
 
 - 사용자별 **푸시 발송 엔드포인트(Push Endpoint)** 를 관리하는 멀티 디바이스 지원의 핵심 테이블  
 - **APNs(iOS) / FCM(Android) 토큰**과 **PWA Web Push(subscription)** 를 동일한 “발송 대상 단위”로 통합 관리  
