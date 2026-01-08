@@ -1537,112 +1537,154 @@ QUESTION 삭제
 | idx_deleted (deleted_at) | 삭제 상태 기준 필터링을 최적화합니다. 활성 포트폴리오(`ptf_deleted_at IS NULL`)와 삭제된 포트폴리오를 빠르게 구분합니다. 배치 정리 작업에서 삭제 대상 포트폴리오를 찾을 때 사용됩니다. |
 | idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 생성된 포트폴리오 조회, 특정 기간 가입 사용자 통계 등에 사용됩니다. |
 
-# USER_DEVICE 테이블
 
-- 사용자별 디바이스 토큰을 관리하는 멀티 디바이스 지원의 핵심 테이블
-- APNs(iOS) 및 FCM(Android/Web) 푸시 알림 발송을 위한 디바이스 식별자 저장
+# USER_DEVICE 테이블 (Token + Web Push 공존 버전)
+
+- 사용자별 **푸시 발송 엔드포인트(Push Endpoint)** 를 관리하는 멀티 디바이스 지원의 핵심 테이블  
+- **APNs(iOS) / FCM(Android) 토큰**과 **PWA Web Push(subscription)** 를 동일한 “발송 대상 단위”로 통합 관리  
+- NOTIFICATION_TARGET에서 `device_id`를 참조하여 실제 발송 대상(디바이스/브라우저)을 지정
+
+---
 
 ## 설계 배경 및 핵심 결정 사항
 
 ### 멀티 디바이스 지원
 
-- **한 사용자가 여러 디바이스에서 로그인** 가능한 구조를 지원합니다.
-- 디바이스별로 독립적인 푸시 토큰을 관리하여 각 디바이스에 알림 전송 가능
+- **한 사용자가 여러 디바이스/브라우저에서 로그인** 가능한 구조를 지원합니다.
+- 디바이스/브라우저별로 독립적인 푸시 수단을 관리하여 각 엔드포인트에 알림 전송 가능
 - 예시:
-    - 사용자 A: iPhone (APNs 토큰) + iPad (APNs 토큰) + Web (FCM 토큰)
-    - 사용자 B: Android (FCM 토큰) + Web (FCM 토큰)
+  - 사용자 A: iPhone(APNs Token) + iPad(APNs Token) + Android(FCM Token) + Chrome PWA(WebPush)
+  - 사용자 B: Android(FCM Token) + Safari PWA(WebPush)
 
-### 플랫폼별 토큰 관리
+---
 
-- `device_platform_cd`로 디바이스 플랫폼을 구분합니다:
-    - **IOS**: Apple Push Notification service (APNs)
-    - **ANDROID**: Firebase Cloud Messaging (FCM)
-    - **WEB**: FCM Web Push
-- 플랫폼별로 다른 토큰 형식 및 전송 프로토콜 사용
+### 푸시 방식 공존 (Token vs Web Push Subscription)
 
-### 푸시 토큰의 특성
+- PWA(Web Push)는 네이티브 앱과 달리 **토큰이 아닌 구독(subscription) 정보 기반 구조**입니다.
+- USER_DEVICE는 서로 다른 푸시 방식을 하나의 엔드포인트 개념으로 통합 관리합니다.
 
-- `device_push_token`은 디바이스를 고유하게 식별하는 토큰입니다.
-- 토큰 형식:
-    - APNs: 64자 HEX 문자열 또는 Base64 인코딩
-    - FCM: 길이가 가변적인 문자열 (평균 152자)
-- VARCHAR(500)으로 충분한 여유 확보
-- 토큰은 변경/회전될 수 있음:
-    - 앱 재설치 시 새 토큰 발급
-    - OS 업데이트 시 토큰 갱신
-    - 주기적인 토큰 회전 정책
+#### `device_push_type_cd` (발송 방식 구분)
 
-### 토큰 유효성 관리
+- `APNS_TOKEN` : iOS 네이티브(APNs)
+- `FCM_TOKEN` : Android 네이티브(FCM)
+- `WEBPUSH` : PWA Web Push (endpoint + keys)
 
-- `device_use_yn`로 토큰의 유효 여부를 추적합니다.
-- FALSE로 설정되는 경우:
-    - APNs/FCM 응답에서 “Invalid Token” 에러
-    - “Unregistered” 에러 (앱 삭제)
-    - “NotRegistered” 에러 (토큰 만료)
-- 비활성 토큰으로는 발송하지 않아 실패율 감소 및 비용 절감
+> 발송 서버는 `device_push_type_cd` 값을 기준으로 APNs / FCM / Web Push 발송 로직을 분기합니다.
 
-### 중복 토큰 방지
+---
 
-- **UNIQUE (account_id, device_platform_cd, device_push_token)** 제약으로 중복 저장 방지
-- 같은 사용자가 같은 플랫폼의 같은 토큰을 여러 번 등록해도 1개만 저장됨
-- 토큰 갱신 시 기존 레코드 updated 또는 UPSERT 패턴 사용
+### 플랫폼 코드: `device_platform_cd`
 
-### 토큰 품질 관리
+- 실행 환경(클라이언트 플랫폼) 구분
+  - `IOS`, `ANDROID`, `WEB`
+- 플랫폼은 **환경 구분**, 발송 방식은 `device_push_type_cd`가 최종 결정
 
-- `device_token_updated_at`: 토큰이 마지막으로 갱신된 시각
-    - 앱 실행 시마다 토큰 갱신 확인
-    - 토큰 회전 주기 추적
-- `device_last_seen_at`: 디바이스가 마지막으로 활동한 시각
-    - 앱 실행, 푸시 수신 확인 등
-    - 장기 미사용 디바이스 식별 및 정리
-- 정리 정책 예시:
-    - 6개월 이상 미사용 디바이스 자동 비활성화
-    - 1년 이상 미사용 디바이스 삭제
+---
 
-### NOTIFICATION_TARGET과의 관계
+### 푸시 식별자 저장 규칙 (공존 구조 핵심)
 
-- NOTIFICATION_TARGET 테이블에서 `device_id`를 참조하여 실제 발송 대상 지정
-- 한 디바이스에 여러 알림이 발송될 수 있음 (1:N 관계)
+USER_DEVICE의 한 Row는 **하나의 푸시 방식만 대표**합니다.
 
-### CASCADE 삭제 정책
+#### 네이티브 앱 (APNs / FCM)
+- `device_push_type_cd` = `APNS_TOKEN` / `FCM_TOKEN`
+- `device_push_token` 사용
 
-- `account_id`: ON DELETE CASCADE - 사용자 삭제 시 알림 설정도 삭제
+#### PWA (Web Push)
+- `device_push_type_cd` = `WEBPUSH`
+- `device_push_endpoint`, `device_push_p256dh`, `device_push_auth` 사용
+
+---
+
+### 토큰/구독 갱신 및 회전
+
+- 네이티브: 앱 재설치, OS 업데이트, 토큰 회전 정책
+- 웹푸시: 브라우저 정책 변경, 권한 해제, 구독 만료
+- `device_token_updated_at`으로 마지막 갱신 시각 관리
+
+---
+
+### 유효성 관리
+
+- `device_use_yn`으로 발송 가능 여부 관리
+- 비활성 처리 사례:
+  - APNs/FCM: Invalid / Unregistered / NotRegistered
+  - Web Push: 410 Gone, 404 Not Found
+
+---
+
+### 중복 방지 전략
+
+- 토큰 방식: `UNIQUE (account_id, device_push_type_cd, device_push_token)`
+- Web Push 방식: `UNIQUE (account_id, device_push_type_cd, device_push_endpoint)`
+
+---
+
+### 토큰/구독 품질 관리
+
+- `device_last_seen_at`: 마지막 활동 시각
+- 장기 미사용 엔드포인트 자동 정리 정책
+  - 6개월: 비활성화
+  - 1년: 삭제
+
+---
+
+### NOTIFICATION_TARGET 연계
+
+- NOTIFICATION_TARGET → USER_DEVICE (1:N)
+- 실제 발송 단위 기준 테이블
+
+---
 
 ## 테이블 정의
 
-| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 디바이스 인조 식별자 | device_id | BIGINT | USER_DEVICE | Y | - | Y | - | AUTO_INCREMENT |
-| 계정 식별자 | account_id | BIGINT | USER_ACCOUNT | Y | - | - | Y |  |
-| 플랫폼 코드 | device_platform_cd | VARCHAR(20) | USER_DEVICE | Y | - | - | - |  |
-| 푸시 토큰 | device_push_token | VARCHAR(500) | USER_DEVICE | Y | - | - | - |  |
-| 활성 여부 | use_yn | BOOLEAN | USER_DEVICE | Y | TRUE | - | - |  |
-| 토큰 갱신일시 | device_token_updated_at | TIMESTAMP | USER_DEVICE | Y | CURRENT_TIMESTAMP | - | - |  |
-| 마지막 확인일시 | device_last_seen_at | TIMESTAMP | USER_DEVICE | Y | CURRENT_TIMESTAMP | - | - |  |
-| 생성일시 | created_at | TIMESTAMP | USER_DEVICE | Y | CURRENT_TIMESTAMP | - | - |  |
+| 컬럼명 | 컬럼ID | 타입 | Not Null | Default | 설명 |
+|-------|--------|------|----------|---------|------|
+| 디바이스 식별자 | device_id | BIGINT | Y | - | PK, AUTO_INCREMENT |
+| 사용자 식별자 | account_id | BIGINT | Y | - | USER_ACCOUNT FK |
+| 플랫폼 코드 | device_platform_cd | VARCHAR(20) | Y | - | IOS / ANDROID / WEB |
+| 푸시 방식 코드 | device_push_type_cd | VARCHAR(20) | Y | - | APNS_TOKEN / FCM_TOKEN / WEBPUSH |
+| 푸시 토큰 | device_push_token | VARCHAR(500) | N | - | APNs/FCM 전용 |
+| Web Push endpoint | device_push_endpoint | VARCHAR(2000) | N | - | WEBPUSH 전용 |
+| Web Push p256dh | device_push_p256dh | VARCHAR(256) | N | - | WEBPUSH 전용 |
+| Web Push auth | device_push_auth | VARCHAR(256) | N | - | WEBPUSH 전용 |
+| Web Push 만료 | device_push_expired_at | TIMESTAMP | N | - | WEBPUSH 전용 |
+| 활성 여부 | device_use_yn | BOOLEAN | Y | TRUE | 발송 가능 여부 |
+| 토큰/구독 갱신일 | device_token_updated_at | TIMESTAMP | Y | CURRENT_TIMESTAMP | 갱신 시 업데이트 |
+| 마지막 활동일 | device_last_seen_at | TIMESTAMP | Y | CURRENT_TIMESTAMP | 정리 기준 |
+| 생성일시 | device_created_at | TIMESTAMP | Y | CURRENT_TIMESTAMP | 최초 등록 시각 |
+
+---
 
 ## 컬럼 설명
 
 | 항목 | 설명 |
-| --- | --- |
-| device_id | 디바이스를 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION_TARGET 테이블에서 외래 키로 참조하여 푸시 발송 대상을 지정합니다. |
-| account_id | 이 디바이스를 소유한 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)로 사용자 탈퇴 시 디바이스 토큰도 함께 삭제가 필요합니다. NOT NULL로 모든 디바이스가 소유자를 가지도록 강제하며 한 사용자가 여러 디바이스를 가질 수 있습니다. |
-| device_platform_cd | **디바이스 플랫폼 코드**입니다. 가능한 값: “IOS” (APNs), “ANDROID” (FCM), “WEB” (FCM Web Push). 플랫폼별로 다른 푸시 서비스 및 토큰 형식을 사용하므로 구분이 필수입니다. NOT NULL로 모든 디바이스가 플랫폼 정보를 가지도록 강제하며 Application에서 Enum으로 관리할 수 있습니다. |
-| device_push_token | **푸시 알림 토큰**입니다. APNs의 device token 또는 FCM의 registration token을 저장합니다. VARCHAR(500)으로 APNs(64자), FCM(평균 152자) 모두 수용 가능하며 여유 있게 설계했습니다. NOT NULL로 모든 디바이스가 유효한 토큰을 가지도록 강제합니다. 토큰은 앱 재설치, OS 업데이트, 주기적 회전 등으로 변경될 수 있으므로 업데이트 경로 확보가 필요합니다. |
-| use_yn | **토큰 유효성 플래그**입니다. 기본값은 TRUE이며, APNs/FCM 응답에서 “Invalid Token”, “Unregistered”, “NotRegistered” 에러 발생 시 즉시 FALSE로 설정됩니다. 비활성 토큰으로는 푸시를 발송하지 않아 실패율 감소 및 불필요한 API 호출을 방지합니다. NOT NULL로 모든 디바이스가 활성 상태 정보를 가지도록 강제합니다. |
-| device_token_updated_at | **토큰 마지막 갱신 일시**입니다. 앱이 실행될 때마다 토큰을 확인하고 변경되었으면 이 값을 업데이트합니다. device_push_token이 변경될 때마다 자동으로 현재 시각으로 갱신이 필요합니다. 토큰 회전 주기 추적 및 오래된 토큰 식별에 활용됩니다. NOT NULL로 모든 디바이스가 갱신 시각을 가지도록 강제합니다. |
-| device_last_seen_at | **디바이스 마지막 활동 일시**입니다. 앱 실행, 푸시 수신 확인, API 호출 등 디바이스의 활동이 있을 때마다 업데이트됩니다. 장기 미사용 디바이스를 식별하여 자동 비활성화 또는 삭제하는 정리 정책에 활용됩니다. 예: 6개월 이상 미사용 디바이스는 device_use_yn=FALSE 처리. NOT NULL로 모든 디바이스가 활동 시각을 가지도록 강제합니다. |
-| created_at | **디바이스 최초 등록 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 토큰 최초 등록 시점을 추적하며 디바이스 수명 계산, 등록 이력 분석 등에 활용됩니다. NOT NULL로 모든 디바이스가 생성 시각을 가지도록 강제합니다. |
+|------|------|
+| device_id | 푸시 엔드포인트를 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION_TARGET 테이블에서 외래 키로 참조하여 실제 푸시 발송 대상을 지정합니다. 하나의 device_id는 하나의 푸시 발송 엔드포인트(APNs 토큰, FCM 토큰, 또는 Web Push 구독)를 의미합니다. |
+| account_id | 이 푸시 엔드포인트를 소유한 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)이며, 사용자 탈퇴 시 함께 정리 대상이 됩니다. NOT NULL로 모든 엔드포인트가 반드시 소유 사용자를 가지도록 강제하며, 한 사용자는 여러 개의 USER_DEVICE를 가질 수 있습니다. |
+| device_platform_cd | 디바이스/클라이언트 실행 플랫폼 코드입니다. 가능한 값 예시: “IOS”, “ANDROID”, “WEB”. 사용자가 어떤 환경에서 생성한 엔드포인트인지 구분하기 위한 컬럼이며, 통계 및 운영 관리 목적에 사용됩니다. NOT NULL로 모든 엔드포인트가 플랫폼 정보를 가지도록 강제합니다. |
+| device_push_type_cd | 푸시 발송 방식 구분 코드입니다. 가능한 값 예시: “APNS_TOKEN”, “FCM_TOKEN”, “WEBPUSH”. 이 컬럼은 실제 발송 로직 분기의 기준이 되며, 토큰 기반 발송(APNs/FCM)인지, Web Push(subscription) 기반 발송인지 구분하는 핵심 컬럼입니다. NOT NULL로 모든 엔드포인트가 발송 방식을 명확히 가지도록 강제합니다. |
+| device_push_token | 네이티브 앱 푸시 토큰입니다. APNs device token 또는 FCM registration token을 저장합니다. VARCHAR(500)으로 APNs(64자), FCM(가변 길이, 평균 152자) 모두 수용 가능하도록 설계했습니다. device_push_type_cd가 APNS_TOKEN 또는 FCM_TOKEN인 경우 필수로 사용되며, 앱 재설치, OS 업데이트, 토큰 회전 정책에 따라 변경될 수 있으므로 갱신 경로가 필요합니다. |
+| device_push_endpoint | Web Push 발송 대상 endpoint URL입니다. 브라우저 푸시 서버가 제공하는 URL이며, Web Push 메시지를 전송할 실제 목적지입니다. device_push_type_cd = WEBPUSH 인 경우 필수 값이며, 이 값이 변경되면 기존 구독은 더 이상 유효하지 않은 것으로 간주합니다. |
+| device_push_p256dh | Web Push 암호화를 위한 공개키(p256dh)입니다. 브라우저가 생성하여 제공하는 공개키로, 서버가 메시지를 암호화할 때 사용됩니다. device_push_type_cd = WEBPUSH 인 경우 필수 값이며, 없을 경우 Web Push 메시지 생성이 불가능합니다. |
+| device_push_auth | Web Push 암호화를 위한 auth secret입니다. 메시지별 암호화 키 파생에 사용되는 보조 비밀값으로, p256dh와 함께 Web Push 보안 규격(AES-GCM)에 필수 요소입니다. device_push_type_cd = WEBPUSH 인 경우 필수 값입니다. |
+| device_push_expired_at | Web Push 구독 만료 시각입니다. 브라우저가 제공하는 expirationTime 값으로, 구독 만료 여부 판단 및 정리 정책에 활용됩니다. 값이 존재하고 현재 시각이 초과된 경우 발송 대상에서 제외하거나 재구독을 유도합니다. |
+| device_use_yn | 푸시 발송 가능 여부 플래그입니다. 기본값은 TRUE이며, 발송 실패 결과에 따라 비활성화됩니다. FALSE로 설정되는 대표 사례는 다음과 같습니다: APNs/FCM의 Invalid/Unregistered/NotRegistered 응답, Web Push의 410 Gone 또는 404 Not Found 응답. 비활성 엔드포인트는 발송 대상에서 제외하여 실패율 감소 및 불필요한 호출을 방지합니다. |
+| device_token_updated_at | 푸시 식별자(토큰 또는 구독 정보) 마지막 갱신 일시입니다. 네이티브 앱에서는 토큰 변경 시, Web Push에서는 재구독 시 업데이트됩니다. 토큰/구독 회전 주기 추적, 오래된 엔드포인트 식별에 활용됩니다. |
+| device_last_seen_at | 디바이스/브라우저 마지막 활동 일시입니다. 앱 실행, PWA 접속, API 호출, 푸시 수신 확인 등 사용자의 실제 활동이 있을 때마다 업데이트됩니다. 장기 미사용 엔드포인트를 식별하여 자동 비활성화 또는 삭제하는 정리 정책에 활용됩니다. |
+| device_created_at | 푸시 엔드포인트 최초 등록 일시입니다. 기본값으로 CURRENT_TIMESTAMP가 자동 설정됩니다. 최초 등록 시점을 추적하며, 엔드포인트 수명 분석, 등록 이력 관리, 이상 패턴 탐지 등에 활용됩니다. |
+
+---
 
 ## 인덱스
 
-| 항목 | 설명 |
-| --- | --- |
+| 인덱스 | 설명 |
+|--------|------|
 | PRIMARY KEY (device_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. NOTIFICATION_TARGET에서 외래 키로 참조 시 빠른 조인을 보장합니다. |
-| UNIQUE KEY uk_account_platform_token (account_id, device_platform_cd, device_push_token) | **중복 토큰 방지를 위한 복합 유니크 인덱스**입니다. 같은 사용자가 같은 플랫폼의 같은 토큰을 여러 번 등록하는 것을 방지합니다. 토큰 갱신 시 UPSERT 패턴에서 기존 레코드를 찾는 데 사용되며 세 컬럼 모두를 조합하여 유일성을 보장합니다. |
-| idx_account_active (account_id, use_yn) | **사용자의 활성 디바이스 조회 전용 복합 인덱스**입니다. 가장 빈번한 쿼리 패턴인 “특정 사용자의 활성 디바이스 목록”을 최적화합니다. WHERE account_id=? AND device_use_yn=TRUE 형태의 쿼리에서 두 컬럼 모두 인덱스를 활용하여 푸시 발송 대상 조회 시 최고 성능을 제공합니다. |
-| idx_last_seen (device_last_seen_at) | 마지막 활동 시각 기준 조회를 최적화합니다. 장기 미사용 디바이스를 찾아 정리하는 배치 작업에서 사용됩니다. 예: WHERE device_last_seen_at < DATE_SUB(NOW(), INTERVAL 6 MONTH) AND use_yn=TRUE 쿼리 최적화. |
-| idx_platform_active (device_platform_cd, use_yn) | 플랫폼별 활성 디바이스 통계 조회를 최적화합니다. 플랫폼별 등록된 디바이스 수, 활성 비율 등의 통계를 계산할 때 사용됩니다. 예: iOS vs Android 디바이스 분포 분석. |
+| UNIQUE KEY uk_account_push_token (account_id, device_push_type_cd, device_push_token) | 토큰 기반 엔드포인트의 고유성을 보장합니다. 동일한 사용자가 동일한 토큰을 중복 등록하는 것을 방지하며, 토큰 갱신 시 UPSERT 패턴에서 기존 레코드를 빠르게 찾는 핵심 인덱스입니다. |
+| UNIQUE KEY uk_account_webpush_endpoint (account_id, device_push_type_cd, device_push_endpoint) | Web Push endpoint의 고유성을 보장합니다. 동일 사용자가 동일 endpoint를 중복 등록하는 것을 방지하며, 재구독/재로그인 상황에서 중복 데이터 생성을 차단합니다. |
+| idx_account_active (account_id, device_use_yn, device_push_type_cd) | 가장 빈번한 조회 경로 최적화: 특정 사용자의 활성 엔드포인트 목록 조회에 사용됩니다. 푸시 발송 대상 선정 시 핵심적으로 활용됩니다. |
+| idx_last_seen (device_last_seen_at) | 마지막 활동 시각 기준 조회를 최적화합니다. 장기 미사용 엔드포인트 식별 및 정리 배치 작업에 활용됩니다. |
+| idx_platform_active (device_platform_cd, device_use_yn) | 플랫폼별 활성 엔드포인트 통계 및 운영 조회를 최적화합니다. 예: iOS/Android/Web 분포 분석, 플랫폼별 활성 비율 산출 등에 사용됩니다. |
 
 # USER_NOTIFICATION_PREF 테이블
 
