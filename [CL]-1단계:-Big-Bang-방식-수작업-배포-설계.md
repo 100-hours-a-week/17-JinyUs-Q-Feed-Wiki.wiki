@@ -89,7 +89,7 @@ MVP 단계의 목표는 빠른 배포를 통한 가설 검증입니다. 이에 �
 
 # 3. 인프라 비용 및 수익성 분석
 ## 3.1 클라우드 서비스 선택
-- [클라우드 인프라 설계 근거](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C-%EC%9D%B8%ED%94%84%EB%9D%BC-%EC%84%A4%EA%B3%84-%EA%B7%BC%EA%B1%B0) 문서 참조
+- [클라우드 인프라 설계 근거](https://jinyshin.notion.site/2e04cff7232680c19e26e94b6ee951cf?source=copy_link) 문서 참조
 - 선택 결과: AWS(t4g.medium, 서울 리전)
 
 ## 3.2 인프라 구성 비용
