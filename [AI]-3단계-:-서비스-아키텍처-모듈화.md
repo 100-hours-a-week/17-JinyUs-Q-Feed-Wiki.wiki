@@ -2,7 +2,8 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 
 ## 1. 서비스 아키텍처 다이어그램
 
-<img width="682" height="505" alt="스크린샷 2026-01-08 오후 1 07 06" src="https://github.com/user-attachments/assets/515c2a6b-130b-45ed-bdbc-81c479861a94" />
+<img width="835" height="606" alt="스크린샷 2026-01-08 오후 4 12 56" src="https://github.com/user-attachments/assets/93b6b40f-128c-4249-9473-512dfbb15fe4" />
+
 
 ## 2. 모듈별 책임과 기능
 
@@ -11,8 +12,6 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 | 항목 | 내용 |
 |------|------|
 | **책임** | 음성 데이터를 텍스트로 변환 |
-| **핵심 기능** | 사용자가 녹음한 답변 음성 파일을 텍스트로 변환하여 후속 처리가 가능하도록 함 |
-| **API** | `/v1/stt` |
 | **기술 스택** | faster-whisper |
 
 **💡 설계 의도 및 전략 (Architecture Decision)**
@@ -28,7 +27,6 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 |------|------|
 | **책임** | 사용자 포트폴리오 데이터의 벡터화 및 저장 |
 | **핵심 기능** | 포트폴리오 텍스트 전처리, 임베딩 생성, VectorDB 저장/관리 |
-| **API** | `/v2/portfolio/sync` |
 | **기술 스택** | |
 
 **하위 컴포넌트**:
@@ -49,7 +47,6 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 |------|------|
 | **책임** | 사용자 답변 분석 및 맥락에 맞는 꼬리질문 생성 |
 | **핵심 기능** | 답변 분석, 유사 포트폴리오 검색, 취약 질문 식별, 동적 질문 생성 |
-| **API** | `/v2/interview/follow-up` |
 | **기술 스택** ||
 
 **하위 컴포넌트**:
@@ -60,9 +57,7 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 **💡 설계 의도 및 전략 (Architecture Decision)**
 - 꼬리질문의 depth가 LLM의 판단에 따라 동적으로 결정되어 반복 호출이 발생하므로, 독립적인 최적화와 모니터링이 가능하도록 별도 서비스로 분리했습니다.
 - Similarity Engine은 RAG 파이프라인의 검색 로직을, Question Generator는 LLM 기반 질문 생성 로직을 담당합니다. 
-- 답변 분석 결과에 따라 추가 꼬리질문이 생성, 또는 AI 피드백으로 흐름이 분기되도록 하기위해 answer Anyalzer는 공통 모듈로 설계했습니다.
-
----
+- Answer Anyalzer라는 공통 모듈을 앞단에 배치함으로써 충분히 완성도 높은 답변에는 꼬리질문을 생성하지 않아 LLM 호출 비용을 절감하도록 설계했습니다.
 
 ### 2.4 AI Feedback Service (AI 피드백)
 
@@ -70,7 +65,6 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 |------|------|
 | **책임** | 사용자 답변에 대한 정량적 평가 및 피드백 생성 |
 | **핵심 기능** | 5가지 평가 지표(정확성, 논리성, 구체성, 완결성, 명확성) 기반 루브릭 평가, 피드백 텍스트 생성 |
-| **API** | `/v1/interview/feedback/request`(JAVA SPRING->FastAPI)<br>`/v2/interview/feedback/generate`(FastAPI->JAVA SPRING)|
 | **기술 스택** | |
 
 **하위 컴포넌트**:
