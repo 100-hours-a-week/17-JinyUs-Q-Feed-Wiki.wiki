@@ -2,7 +2,7 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 
 ## 1. 서비스 아키텍처 다이어그램
 
-<img width="835" height="606" alt="스크린샷 2026-01-08 오후 4 12 56" src="https://github.com/user-attachments/assets/93b6b40f-128c-4249-9473-512dfbb15fe4" />
+<img width="835" height="609" alt="스크린샷 2026-01-08 오후 4 13 45" src="https://github.com/user-attachments/assets/887c78f9-3cc1-4565-84b9-99891fa4f8eb" />
 
 
 ## 2. 모듈별 책임과 기능
