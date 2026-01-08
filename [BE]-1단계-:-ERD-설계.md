@@ -11,6 +11,16 @@
         - BIGINT : 최대 값 약 1844경/922경
     - 초기 BIGINT 지정
 
+# ERD DB 설계 2차 제출(26-01-08)
+
+- Identifier(ID)
+    - BIGINT
+    - 서비스 확장성 고려
+    - INT에서 BIGINT 변경 시 비용 높음
+        - INT : 최대 값 약 42억(Unsigned)/21억(signed)
+        - BIGINT : 최대 값 약 1844경/922경
+    - 초기 BIGINT 지정
+
 # 주요 CASCADE 체인 요약
 
 ## 사용자 탈퇴 시 (USER_ACCOUNT 삭제)
@@ -20,6 +30,7 @@ USER_ACCOUNT 삭제
 ├─ USER_DEVICE (CASCADE)
 │  └─ NOTIFICATION_TARGET (CASCADE)
 │     └─ NOTIFICATION_DELIVERY_ATTEMPT (CASCADE)
+├─ USER_NOTIFICATION (CASCADE)
 ├─ USER_NOTIFICATION_PREF (CASCADE)
 ├─ USER_PTF (CASCADE)
 │  └─ USER_PRJ (CASCADE)
@@ -37,6 +48,7 @@ USER_ACCOUNT 삭제
 ```
 CAMPAIGN 삭제
 └─ NOTIFICATION (CASCADE)
+   └─ USER_NOTIFICATION (CASCADE)
    └─ NOTIFICATION_TARGET (CASCADE)
       └─ NOTIFICATION_DELIVERY_ATTEMPT (CASCADE)
 ```
@@ -130,6 +142,7 @@ QUESTION 삭제
     - → **ANSWER_HASHTAG** → CASCADE 삭제 (답변 태그)
 - **NOTIFICATION_TARGET** → CASCADE 삭제 (발송 대상)
     - → **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (전송 시도 이력)
+- **USER_NOTIFICATION** → CASCADE 삭제 (모든 알림 이력)
 - **FILE** → SET NULL (업로더 정보만 제거, 파일은 유지)
 - **NOTICE** → SET NULL (작성자 정보만 제거, 공지는 유지)
 
@@ -2135,6 +2148,12 @@ QUESTION 삭제
     - 약한 개인화(이름만): payload를 TARGET으로 내릴 수도 있음
     - 강한 개인화(콘텐츠 다름): NOTIFICATION 분리 필요
 
+### 딥링크 컬럼
+
+- 인앱 알림 클릭 시 이동할 URL을 저장합니다.
+- USER_NOTIFICATION은 메타데이터만 관리하고, 실제 내용은 NOTIFICATION에서 JOIN
+- 데이터 중복 최소화 (사용자별로 같은 딥링크를 중복 저장하지 않음)
+
 ### JSON 타입 사용의 장점
 
 - MySQL 5.7+ JSON 네이티브 타입 사용
@@ -2169,6 +2188,7 @@ QUESTION 삭제
 
 - **NOTIFICATION_TARGET** → CASCADE 삭제 (알림의 모든 발송 대상)
     - → **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (전송 시도 이력)
+- **USER_NOTIFICATION** → CASCADE 삭제 (해당 알림의 모든 사용자별 이력)
 
 ## 테이블 정의
 
@@ -2177,6 +2197,7 @@ QUESTION 삭제
 | 알림 인조 식별자 | noti_id | BIGINT | NOTIFICATION | Y | - | Y | - | AUTO_INCREMENT |
 | 캠페인 식별자 | campaign_id | BIGINT | CAMPAIGN | Y | - | - | Y |  |
 | 템플릿 식별자 | noti_template_id | BIGINT | NOTIFICATION_TEMPLATE | Y | - | - | Y |  |
+| 딥링크 | noti_deeplink | VARCHAR(500) | NOTIFICATION | N | NULL | - | - |  |
 | 채널 코드 | noti_channel_cd | VARCHAR(20) | NOTIFICATION | Y | 'PUSH' | - | - |  |
 | 페이로드 JSON | noti_payload_json | JSON | NOTIFICATION | Y | - | - | - |  |
 | 생성일시 | created_at | TIMESTAMP | NOTIFICATION | Y | CURRENT_TIMESTAMP | - | - |  |
@@ -2188,6 +2209,7 @@ QUESTION 삭제
 | noti_id | 알림을 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION_TARGET 테이블에서 외래 키로 참조하여 알림과 발송 대상을 연결합니다. |
 | campaign_id | 이 알림이 속한 캠페인의 ID입니다. CAMPAIGN 테이블을 참조하는 외래 키(FK)로, ON DELETE CASCADE 설정으로 캠페인 삭제 시 알림도 함께 삭제됩니다. NOT NULL로 모든 알림이 캠페인에 속하도록 강제하며 한 캠페인에 여러 알림이 속할 수 있습니다. |
 | noti_template_id | 이 알림에서 사용한 템플릿의 ID입니다. NOTIFICATION_TEMPLATE 테이블을 참조하는 외래 키(FK)로, ON DELETE RESTRICT 설정으로 사용 중인 템플릿 삭제를 방지합니다. NOT NULL로 모든 알림이 템플릿을 참조하도록 강제하며 템플릿 변수를 치환하여 최종 메시지를 생성합니다. |
+| noti_deeplink | **클릭 시 이동할 URL**입니다. NULL 허용으로 링크가 없는 단순 알림도 지원합니다. 예: "/notice/123", "/answers/456", "/projects". 최대 500자까지 가능하며 프론트엔드에서 라우팅 처리에 사용됩니다. 인앱 알림과 웹 푸시 모두 같은 딥링크를 사용합니다. |
 | noti_channel_cd | **알림 채널 코드**입니다. 가능한 값: "PUSH" (푸시 알림), "EMAIL" (이메일), "SMS" (문자), "IN_APP" (인앱 알림). 기본값은 PUSH이며 현재는 푸시 알림만 지원하지만 향후 멀티 채널 확장을 대비합니다. NOT NULL로 모든 알림이 채널 정보를 가지도록 강제하며 Application에서 Enum으로 관리할 수 있습니다. |
 | noti_payload_json | **실제 전송할 메시지 데이터**입니다. JSON 타입으로 제목, 본문, 추가 데이터를 포함합니다. 구조: `{"title": "...", "body": "...", "data": {...}}`. 템플릿 렌더링 결과가 저장되며 APNs/FCM 전송 시 이 데이터를 그대로 사용합니다. JSON 네이티브 타입으로 유효성 자동 검증되며 NOT NULL로 모든 알림이 페이로드를 가지도록 강제합니다. 공통 메시지는 동일한 payload를 여러 TARGET이 참조하고 개인화 메시지는 TARGET마다 다른 NOTIFICATION을 생성합니다. |
 | created_at | **알림 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 캠페인 실행 시 알림이 생성되는 시점을 기록하며 메시지 생성 소요 시간 분석 등에 활용됩니다. NOT NULL로 모든 알림이 생성 시각을 가지도록 강제합니다. |
@@ -2341,6 +2363,7 @@ CAMPAIGN (1)
 ### CASCADE 영향 범위 (발송 대상 삭제 시)
 
 - **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (해당 대상의 모든 전송 시도 이력)
+- **USER_NOTIFICATION** → CASCADE 삭제 (해당 알림의 모든 사용자별 이력)
 
 ## 테이블 정의
 
@@ -2526,3 +2549,105 @@ PERMANENT → TARGET.status_cd = 'FAILED', 재시도 중단
 | idx_attempted (noti_devilery_attempted_at) | 시도 시각 기준 조회를 최적화합니다. 최근 시도 이력 조회, 특정 기간 통계, 시간대별 실패 패턴 분석 등에 사용됩니다. 파티셔닝 키로도 활용 가능합니다 (월별 파티션). |
 | idx_error_cd (noti_devilery_provider_error_cd) | 에러 코드별 조회를 최적화합니다. 특정 에러의 발생 빈도 분석, 에러 유형별 통계 등에 사용됩니다. 예: "Unregistered" 에러가 얼마나 자주 발생하는지 분석. |
 | idx_latency (noti_devilery_latency_ms) | 지연 시간 기준 조회를 최적화합니다. 느린 응답 시간 조회, P95/P99 계산, 성능 임계값 초과 건 분석 등에 사용됩니다. NULL 값도 인덱스에 포함되어 측정 실패 건 필터링에도 활용됩니다. |
+
+# USER_NOTIFICATION 테이블
+
+## 역할
+
+- 인앱 알림 이력 관리 (알림 센터 )
+- 읽음/안읽음 상태 관리
+- 사용자가 놓친 알림 확인 가능
+- 푸시 발송 이력(NOTIFICATION_TARGET)과 독립적으로 관리
+
+## 설계 배경 및 핵심 결정 사항
+
+### 인앱 알림과 푸시 발송의 완전 분리
+
+- **USER_NOTIFICATION**: 인앱 알림 이력 (알림 센터에 표시)
+- **NOTIFICATION_TARGET**: 푸시 발송 이력 (APNs/FCM 전송 기록)
+- 분리 이유:
+    - 인앱 알림은 사용자당 1개 (디바이스 개수 무관)
+    - 푸시 발송은 디바이스별로 여러 개
+    - 푸시 발송 실패해도 인앱 알림은 정상 표시
+    - 읽음 처리는 디바이스 간 동기화 (사용자 중심)
+- 예시:
+    - 사용자 A가 Chrome, Firefox 2개 디바이스 보유
+    - USER_NOTIFICATION: 1개 (사용자별)
+    - NOTIFICATION_TARGET: 2개 (디바이스별 푸시 발송)
+    - Chrome에서 읽음 처리 → Firefox에서도 읽음으로 표시
+
+### NOTIFICATION과의 관계
+
+- `noti_id`를 통해 NOTIFICATION과 N:1 관계를 형성합니다.
+- NOTIFICATION에서 제목, 본문, 딥링크를 JOIN으로 가져옵니다.
+- NOTIFICATION의 payload_json에서 title, body 추출
+
+### 사용자당 알림별 1개 보장
+
+- **UNIQUE (account_id, noti_id)** 제약으로 중복 생성 방지
+- 같은 사용자가 같은 알림에 대해 1개의 이력만 가짐
+- 팬아웃 중복 실행해도 DB가 자동 차단
+
+### 읽음/안읽음 관리
+
+- `is_read`: 읽음 여부 (기본값 FALSE)
+- `read_at`: 읽은 시각 (읽음 처리 시 자동 설정)
+- 알림 센터 배지에 안읽은 개수 표시
+- 사용자가 어떤 디바이스에서든 읽으면 모든 디바이스에서 읽음으로 표시
+
+### 딥링크는 NOTIFICATION에 저장
+
+- USER_NOTIFICATION은 메타데이터만 관리
+- 실제 내용(제목, 본문, 딥링크)은 NOTIFICATION에서 JOIN
+- 데이터 중복 최소화
+
+### TTL (Time To Live) 정책
+
+- 읽은 알림: 30일 후 자동 삭제
+- 안읽은 알림: 90일 후 자동 삭제
+- 배치 작업으로 주기적 정리
+
+### 팬아웃 시 생성 시점
+
+- CAMPAIGN 실행 → NOTIFICATION 생성
+- 대상 사용자 필터링 (USER_NOTIFICATION_PREF)
+- 각 사용자에 대해:
+    1. USER_NOTIFICATION 생성 (인앱 알림)
+    2. NOTIFICATION_TARGET 생성 (푸시 발송, 디바이스별)
+
+### CASCADE 삭제 정책
+
+- `account_id`: ON DELETE CASCADE - 사용자 탈퇴 시 알림 이력도 삭제
+- `noti_id`: ON DELETE CASCADE - 알림 삭제 시 사용자별 이력도 삭제
+
+## 테이블 정의
+
+| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 사용자 알림 인조 식별자 | user_noti_id | BIGINT | USER_NOTIFICATION | Y | - | Y | - | AUTO_INCREMENT |
+| 계정 식별자 | account_id | BIGINT | USER_ACCOUNT | Y | - | - | Y |  |
+| 알림 식별자 | noti_id | BIGINT | NOTIFICATION | Y | - | - | Y |  |
+| 읽음 여부 | is_read | BOOLEAN | USER_NOTIFICATION | Y | FALSE | - | - |  |
+| 읽은 일시 | read_at | TIMESTAMP | USER_NOTIFICATION | N | NULL | - | - |  |
+| 생성일시 | created_at | TIMESTAMP | USER_NOTIFICATION | Y | CURRENT_TIMESTAMP | - | - |  |
+
+## 컬럼 설명
+
+| 항목 | 설명 |
+| --- | --- |
+| user_noti_id | 사용자별 알림을 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. 알림 센터에서 개별 알림을 조회하고 읽음 처리할 때 사용됩니다. |
+| account_id | 이 알림을 받은 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)로 ON DELETE CASCADE 설정으로 사용자 탈퇴 시 알림 이력도 함께 삭제가 필요합니다. NOT NULL로 모든 알림이 수신자를 가지도록 강제하며 UNIQUE 제약의 일부로 사용됩니다. |
+| noti_id | 이 알림이 참조하는 NOTIFICATION의 ID입니다. NOTIFICATION 테이블을 참조하는 외래 키(FK)로 ON DELETE CASCADE 설정으로 알림 삭제 시 사용자별 이력도 함께 삭제가 필요합니다. NOT NULL로 모든 알림이 원본 알림을 참조하도록 강제하며 account_id와 함께 UNIQUE 제약을 구성하여 사용자당 알림별 1개의 이력만 허용합니다. NOTIFICATION과 JOIN하여 제목, 본문, 딥링크를 가져옵니다. |
+| is_read | **읽음 여부**입니다. 기본값은 FALSE이며, 사용자가 알림을 클릭하면 TRUE로 변경됩니다. NOT NULL로 모든 알림이 읽음 상태를 가지도록 강제하며 알림 센터 배지(안읽은 개수)에 활용됩니다. 사용자가 어떤 디바이스에서든 읽으면 다른 디바이스에서도 읽음으로 표시됩니다. |
+| read_at | **읽은 일시**입니다. is_read가 TRUE로 변경될 때 현재 시각이 저장됩니다. NULL인 경우 아직 읽지 않은 상태를 의미하며, 읽은 알림의 TTL 계산에 사용됩니다 (읽은 지 30일 경과 시 삭제). |
+| created_at | **알림 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 팬아웃 시점을 기록하며, 알림 센터에서 최신순 정렬, TTL 계산 등에 활용됩니다. NOT NULL로 모든 알림이 생성 시각을 가지도록 강제합니다. |
+
+## 인덱스
+
+| 항목 | 설명 |
+| --- | --- |
+| PRIMARY KEY (user_noti_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. 개별 알림 조회 및 읽음 처리 시 사용됩니다. |
+| UNIQUE KEY uk_account_noti (account_id, noti_id) | **사용자당 알림별 1개 이력 보장**을 위한 복합 유니크 인덱스입니다. 같은 사용자가 같은 알림에 대해 중복 이력을 생성하는 것을 방지합니다. 팬아웃 중복 실행 시 DB가 자동으로 차단하여 멱등성을 보장합니다. |
+| idx_account_read (account_id, is_read, created_at) | **사용자별 알림 조회 전용 복합 인덱스**입니다. 가장 빈번한 쿼리 패턴인 "특정 사용자의 안읽은 알림을 최신순으로 조회"를 최적화합니다. WHERE account_id=? AND is_read=FALSE ORDER BY created_at DESC 형태의 쿼리에서 세 컬럼 모두 인덱스를 활용합니다. 알림 센터 메인 화면 로딩 성능을 극대화합니다. |
+| idx_noti (noti_id) | 알림별 사용자 이력 조회를 최적화합니다. 특정 알림이 몇 명에게 발송되었는지 몇 명이 읽었는지 통계를 계산할 때 사용되며 외래 키 인덱스로도 기능합니다. |
+| idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. TTL 배치 작업에서 오래된 알림을 삭제할 때 사용됩니다. 예: WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY) AND is_read=FALSE. |
