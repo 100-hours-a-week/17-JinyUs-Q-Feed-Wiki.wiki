@@ -15,8 +15,9 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 | **API** | `/v1/stt` |
 | **기술 스택** | faster-whisper |
 
-**분리 근거**: STT는 GPU 리소스를 필요하는 모듈입니다. 추후 Runpod에서 GPU 인스턴스나, serverless로 서빙하여 독립적으로 처리 하도록 분리했습니다.
-
+**💡 설계 의도 및 전략 (Architecture Decision)**
+- STT는 GPU 연산 집약적인 작업이므로, 서비스 안정성을 위해 메인 로직과 분리하여 독립적으로 처리하도록 설계했습니다.
+- 추후 Runpod과 같은 고성능 GPU 인스턴스나 Serverless 아키텍처로의 전환을 용이하게 하여, 트래픽에 따른 유연한 확장(Scaling)을 가능하게 할 계획입니다
 
 ---
 
