@@ -35,7 +35,7 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 
 ---
 
-### 2.3 Follow-up Question Generator
+### 2.3 Follow-up Question Service (꼬리질문 생성)
 
 | 항목 | 내용 |
 |------|------|
