@@ -27,8 +27,8 @@ AI 서버는 FastAPI 기반으로 구현되며, Java Spring Boot 백엔드(API G
 | **기술 스택** | |
 
 **하위 컴포넌트**:
-- **Text Preprocessing**: 포트폴리오 원본 데이터를 임베딩에 적합한 형태로 정제
-- **Embedding Model**: 전처리된 텍스트를 벡터로 변환
+- **Text Preprocessor**: 포트폴리오 원본 데이터를 임베딩에 적합한 형태로 정제
+- **Embedding Engine**: 전처리된 텍스트를 벡터로 변환
 - **VectorDB**: 생성된 임베딩 벡터 저장 및 유사도 검색 지원
 
 **분리 근거**: 
