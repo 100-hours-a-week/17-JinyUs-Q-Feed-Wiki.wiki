@@ -178,8 +178,8 @@
 **상황**: 정확성(accuracy) 평가 루브릭을 5단계에서 7단계로 세분화해야 하는 요구사항 발생
 
 **영향 범위**:
-- ✅ 변경: Rubric Evaluator 모듈의 평가 로직만 수정
-- ❌ 영향 없음: STT, 포트폴리오 동기화, 꼬리질문 생성, Feedback Generator
+- 변경: Rubric Evaluator 모듈의 평가 로직만 수정
+- 영향 없음: STT, 포트폴리오 동기화, 꼬리질문 생성, Feedback Generator
 
 **효과**: 평가 로직 변경이 다른 기능에 영향을 주지 않아 회귀 테스트 범위가 최소화됨
 
@@ -190,8 +190,8 @@
 **상황**: faster-whisper에서 다른 STT 엔진으로 교체 필요
 
 **영향 범위**:
-- ✅ 변경: STT Service 내부 구현만 수정
-- ❌ 영향 없음: API 인터페이스(`/v1/stt`) 유지, 다른 모든 모듈
+- 변경: STT Service 내부 구현만 수정
+- 영향 없음: API 인터페이스(`/v1/stt`) 유지, 다른 모든 모듈
 
 **효과**: 내부 구현만 변경하고 인터페이스는 유지하므로 API Gateway 수정 불필요
 
@@ -202,9 +202,9 @@
 **상황**: v1 연습모드에서 v2 실시간모드 추가 개발
 
 **영향 범위**:
-- ✅ 신규 개발: 꼬리질문 생성 모듈 추가
-- ✅ 확장: Answer Analyzer를 피드백과 꼬리질문 양쪽에서 재사용
-- ❌ 영향 없음: 기존 v1 피드백 로직, STT, 포트폴리오 동기화
+- 신규 개발: 꼬리질문 생성 모듈 추가
+- 확장: Answer Analyzer를 피드백과 꼬리질문 양쪽에서 재사용
+- 영향 없음: 기존 v1 피드백 로직, STT, 포트폴리오 동기화
 
 **효과**: 기존 모듈을 수정하지 않고 새로운 모듈을 추가하는 방식으로 확장 가능 (Open-Closed Principle)
 
@@ -215,8 +215,8 @@
 **상황**: MVP에서 사용하던 ChromaDB를 프로덕션용 Qdrant로 마이그레이션
 
 **영향 범위**:
-- ✅ 변경: Portfolio Embedding Service 내부의 VectorDB 연결 계층만 수정
-- ❌ 영향 없음: Text Preprocessing, Embedding Model, 외부 API 인터페이스
+- 변경: Portfolio Embedding Service 내부의 VectorDB 연결 계층만 수정
+- 영향 없음: Text Preprocessing, Embedding Model, 외부 API 인터페이스
 
 **효과**: 데이터 저장소 교체가 비즈니스 로직에 영향을 주지 않음
 
@@ -227,9 +227,9 @@
 **상황**: v1 연습모드의 피드백 생성을 동기에서 비동기 처리로 전환
 
 **영향 범위**:
-- ✅ 변경: AI Feedback Service의 응답 방식 (즉시 응답 → Callback)
-- ✅ 추가: `/v2/interview/feedback/generate` 콜백 API 활용
-- ❌ 영향 없음: Rubric Evaluator, Feedback Generator 내부 로직
+- 변경: AI Feedback Service의 응답 방식 (즉시 응답 → Callback)
+- 추가: `/v2/interview/feedback/generate` 콜백 API 활용
+- 영향 없음: Rubric Evaluator, Feedback Generator 내부 로직
 
 **효과**: 처리 방식만 변경되고 평가/피드백 생성 로직은 그대로 재사용
 
