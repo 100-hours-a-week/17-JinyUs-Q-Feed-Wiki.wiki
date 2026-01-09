@@ -4,11 +4,11 @@
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| **POST** | `/v1/stt` | 음성 파일을 텍스트로 변환 (STT) |
-| POST | `/v1/interview/feedback/request` | AI 피드백 생성 요청 |
-| **POST** | `/v2/portfolio/sync` | 사용자 포트폴리오 데이터를 AI 서버 동기화 (RAG DB) |
-| **POST** | `/v2/interview/follow-up` | 사용자 답변을 분석하여 꼬리질문 생성 |
-| **POST** | `/v2/interview/feedback/generate` | 피드백 생성 결과 전송 (Callback API) |
+| **POST** | `/api/v1/stt` | 음성 파일을 텍스트로 변환 (STT) |
+| POST | `/api/v1/interview/feedback/request` | AI 피드백 생성 요청 |
+| **POST** | `/api/v2/portfolio/sync` | 사용자 포트폴리오 데이터를 AI 서버 동기화 (RAG DB) |
+| **POST** | `/api/v2/interview/follow-up` | 사용자 답변을 분석하여 꼬리질문 생성 |
+| **POST** | `/api/v2/interview/feedback/generate` | 피드백 생성 결과 전송 (Callback API) |
 
 ---
 
@@ -18,7 +18,7 @@
 
 > 음성 파일을 업로드하여 텍스트로 변환
 > 
-- **URL:** `/v1/stt`
+- **URL:** `/api/v1/stt`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -56,7 +56,7 @@
 
 > 백엔드 서버가 AI 서버에게 특정 면접 세션에 대한 피드백 생성을 요청합니다. AI서버 백그라운드에서 분석 작업을 시작합니다.
 > 
-- **URL:** `/v2/interview/feedback/request`
+- **URL:** `/api/v2/interview/feedback/request`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -97,7 +97,7 @@
 
 > 사용자의 포트폴리오 데이터(3개의 프로젝트)를 AI 서버로 전송합니다. AI 서버는 이 데이터를 임베딩(Embedding)하여 벡터 DB(Vector DB)에 저장하고 유사 포토폴리오를 검사 시에 사용합니다
 > 
-- **URL:** `/v2/portfolio/sync`
+- **URL:** `/api/v2/portfolio/sync`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -155,7 +155,7 @@
 
 > 사용자의 직전 답변(`answer_text`)을 분석하고, 이전에 동기화된 포트폴리오(RAG)를 참조하여 심층 꼬리질문을 생성합니다. 답변이 충분치 않다면 재질문을, 충분하다면 다음 주제로 넘어가는 판단을 수행합니다.
 > 
-- **URL:** `/v2/interview/follow-up`
+- **URL:** `/api/v2/interview/follow-up`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -199,7 +199,7 @@
 
 > AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
 > 
-- **URL:** `/v2/interview/feedback/generate`
+- **URL:** `/api/v2/interview/feedback/generate`
 - **Method:** `POST`
 - **Type:** Server-to-Server (Internal API)
 - **Content-Type:** `application/json`
