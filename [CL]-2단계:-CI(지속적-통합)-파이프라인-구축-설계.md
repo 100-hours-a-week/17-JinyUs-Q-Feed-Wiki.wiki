@@ -372,10 +372,10 @@ flowchart TD
 
 | 서비스 | 상세문서 |
 | --- | --- |
-| FE | [[FE CI 상세](https://www.notion.so/Frontend-CI-2e34cff72326802dbf20e563f562f30b?pvs=21)](https://www.notion.so/Frontend-CI-2e34cff72326802dbf20e563f562f30b?pvs=21) |
-| BE | [[BE CI 상세](https://www.notion.so/Backend-CI-2e34cff7232680219b3ff1bd5af48284?pvs=21)](https://www.notion.so/Backend-CI-2e34cff7232680219b3ff1bd5af48284?pvs=21) |
-| AI | [[AI CI 상세](https://www.notion.so/2-CI-2e34cff7232680a39f60d7d3efa9c188?pvs=21)](https://www.notion.so/2-CI-2e34cff7232680a39f60d7d3efa9c188?pvs=21) |
-| 통합 레포(Release) | [[Release CI 상세](https://www.notion.so/Release-CI-2e34cff72326809b846ef8aa944896b9?pvs=21)](https://www.notion.so/Release-CI-2e34cff72326809b846ef8aa944896b9?pvs=21) |
+| FE | [FE CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Frontend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)|
+| BE | [BE CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Backend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)|
+| AI | [AI CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-AI-Server-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)|
+| 통합 레포(Release) | [Release CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-%ED%86%B5%ED%95%A9%EB%A0%88%ED%8F%AC(Release)-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)|
 
 ## 8. 브랜치 전략 연계
 
