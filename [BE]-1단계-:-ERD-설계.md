@@ -1581,7 +1581,7 @@ QUESTION 삭제
 
 ---
 
-### 푸시 식별자 저장 규칙 (공존 구조 핵심)
+### 푸시 식별자 저장 규칙
 
 USER_DEVICE의 한 Row는 **하나의 푸시 방식만 대표**합니다.
 
@@ -1591,8 +1591,11 @@ USER_DEVICE의 한 Row는 **하나의 푸시 방식만 대표**합니다.
 
 #### PWA (Web Push)
 - `device_push_type_cd` = `WEBPUSH`
-- `device_push_endpoint`, `device_push_p256dh`, `device_push_auth` 사용
-
+- 웹 푸시 : 브라우저/디바이스 구독 정보 필요
+- `device_push_endpoint` : 푸시를 보낼 주소
+- `device_push_p256dh`, `device_push_auth` : 해당 구독에만 맞는 암호화 키 재료
+- 사용자마다 값이 다르고 같은 사용자라도 크롬/사파리/엣지, PC/모바일에 따라 다름
+- 같은 브라우저라도 프로필/시크릿/재설치/권한 변경에 따라 구독 변경 및 새로 발급
 ---
 
 ### 토큰/구독 갱신 및 회전
