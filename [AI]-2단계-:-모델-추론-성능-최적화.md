@@ -61,5 +61,5 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 2.2 모델 비교 분석
 
 
-### 2.3 최종 선정 : Hybrid Pipeline (Rule-based + GPT-4o-mini)
+### 2.3 최종 선정 : Hybrid Pipeline (Rule-based + LLM)
 
