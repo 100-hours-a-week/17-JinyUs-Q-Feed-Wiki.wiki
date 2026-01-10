@@ -56,10 +56,26 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 | 2 | **정확도** | Bad-case 오분류 최소화 (False Negative 방지) | **Precision / Recall** | Recall > 95% (bad-case 누락 방지) |
 | 3 | **비용** | 고빈도 호출 모듈로 비용 효율성 중요 | **Cost per call** | < $0.001/건 |
 | 4 | **확장성** | 데이터 축적 후 자체 모델로 전환 가능 | **Migration readiness** | 학습 데이터 로깅 체계 구축 |
---
 
-2.2 모델 비교 분석
+###2.2 모델 비교 분석
 
 
 ### 2.3 최종 선정 : Hybrid Pipeline (Rule-based + LLM)
+
+## 3. LLM 기반 모듈 (Question Generator, Rubric Evaluator, Feedback Generator)
+### 3.1 핵심 요구사항 및 KPI
+### 3.2 모델 비교 분석
+### 3.3 최종 선정 : 
+
+## 4. Similarity Engine (VectorDB)
+### 4.1 핵심 요구사항 및 KPI
+### 4.2 모델 비교 분석
+### 4.3 최종 선정 : 
+
+## 5. TTS Service
+### 5.1 핵심 요구사항 및 KPI
+### 5.2 모델 비교 분석
+### 5.3 최종 선정 : 
+
+
 
