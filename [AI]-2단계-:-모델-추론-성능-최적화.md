@@ -111,8 +111,7 @@ prompt Caching :
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
 | --- | ------- | --- | --- | --- |
 | 1 | **품질** | 구체적이고 실행 가능한 피드백 | Actionability Score |  |
-| 2 | **비용** | Batch API 활용 | **Cost per feedback** | < $0.01/건 |
-| 3 | **비용** | 프롬프트 캐싱 활용한 비용 절감 | **Cost per eval**<br>**Avg Token Count** |  |
+| 2 | **비용** | Batch API 활용 | **Cost per feedback**<br>**Avg Token Count** | < $0.01/건 |
 | 4 | **완료율** | 제한 시간 내 전달 | **SLA 준수율** | > 99% (30분 내) |
 
 ### 5.2 모델 비교 분석
