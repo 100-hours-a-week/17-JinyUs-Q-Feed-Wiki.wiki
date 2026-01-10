@@ -76,8 +76,8 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 | --- | ------- | --- | --- | --- |
 | 1 | **속도** | 실시간 면접 흐름 유지를 위한 즉각적 분석 | **Latency (p95)** | < 200ms |
 | 2 | **품질** | 맥락에 맞는 꼬리질문 생성 | **Relevance Score** |  |
-| 3 | **다양성** | 반복적 질문 방지 | **Cost per call** |  |
-| 4 | **비용** | 캐싱으로 호출 최소화 | **Cache Hit Rate** |  |
+| 3 | **다양성** | 반복적 질문 방지 | **Unique Question Rate** |  |
+| 4 | **비용** | 캐싱으로 호출 최소화 | **Cache Hit Rate**<br>**Avg Token Count** |  |
 
 ### 3.2 모델 비교 분석
 ### 3.3 최종 선정 : 
@@ -93,13 +93,17 @@ Semantic Caching :
 ### 4.1 핵심 요구사항 및 KPI
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
 | --- | ------- | --- | --- | --- |
-| 1 | **정확도** | LLM-ad-judge평가 방식을 통한  |  |  |
+| 1 | **정확도** | LLM-as-Judge 평가 신뢰도  | Multi-Model Agreement |  |
 | 2 | **일관성** | 동일 답변에 동일 점수 | **Self-Consistency** | > 90% |
-| 3 | **비용** | 프롬프트 캐싱 활용한 비용 절감 | **Cost per eval** |  |
+| 3 | **비용** | 프롬프트 캐싱 활용한 비용 절감 | **Cost per eval**<br>**Avg Token Count** |  |
 | 4 | **처리량** | 대기 하는 시간 내 완료 | **Throughput** | > 100건/분 |
 
 ### 4.2 모델 비교 분석
 ### 4.3 최종 선정 : 
+
+**💡 최적화 방법**
+
+prompt Caching : 
 
 
 ## 5. Feedback Generator
@@ -108,7 +112,7 @@ Semantic Caching :
 | --- | ------- | --- | --- | --- |
 | 1 | **품질** | 구체적이고 실행 가능한 피드백 | Actionability Score |  |
 | 2 | **비용** | Batch API 활용 | **Cost per feedback** | < $0.01/건 |
-| 3 | **비용** | 프롬프트 캐싱 활용한 비용 절감 | **Cost per eval** |  |
+| 3 | **비용** | 프롬프트 캐싱 활용한 비용 절감 | **Cost per eval**<br>**Avg Token Count** |  |
 | 4 | **완료율** | 제한 시간 내 전달 | **SLA 준수율** | > 99% (30분 내) |
 
 ### 5.2 모델 비교 분석
