@@ -27,6 +27,8 @@
 
 ### 1.3 최종 선정: Self-hosted Faster-Whisper
 
+💡 선정 근거
+
 - Faster Whisper는 Transformer 추론에 최적화된 엔진(CTranslate2)과 8-bit 양자화(Quantization)를 적용하여, 기본 모델 대비 4배 이상의 속도 향상을 달성했습니다. 경량화된 모델임에도 정확도 손실 없이 메모리 효율과 처리량을 극대화하여, 빠른 응답 속도가 필수적인 본 서비스에 최적이라 판단했습니다.
 - 기존 API 호출 방식으로는 구현이 어려운 'Whisper Streaming'을 지원합니다. 이를 통해 SSE(Server-Sent Events) 기반으로 텍스트를 백엔드에 실시간 전송할 수 있어, 끊김 없는 사용자 경험을 제공할 수 있습니다.
 - 응답 속도와 정확도 사이에서 가장 이상적인 균형을 갖춘 large-v3-turbo를 MVP 모델로 채택했습니다. 추후 한국어 인식률 개선이 필요할 경우, 자체 Fine-tuning이 가능하다는 점도 확장성 측면에서 주요하게 고려되었습니다.
