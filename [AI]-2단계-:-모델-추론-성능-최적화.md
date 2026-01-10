@@ -13,7 +13,7 @@
 
 ---
 
-### 1.2 솔루션 비교 분석
+### 1.2 모델 비교 분석
 상용 API와 오픈소스 모델을 비교한 결과, **스트리밍 지원 여부**와 **한국어 성능** 가능성에서 결정적인 차이가 발생했습니다.
 
 | 지표 | Google Cloud STT | Azure Speech | OpenAI Whisper API | Self-hosted faster-whisper |
@@ -41,8 +41,13 @@
 4) Serverless 기반 비용 최적화 <br>
   요청이 있을 때만 과금되는 **RunPod Serverless** 구조를 채택하여 비용 효율성을 높였습니다. 특히 빠른 추론 속도 덕분에 동일한 양의 요청을 처리할 때 **API 사용 대비 비용 절감 효과**를 기대할 수 있습니다.
 
-## 1. STT Service : **Faster-Whisper(larve-v3-turbo)**
-### 1.1 핵심 요구사항 및 KPI
+**💡 최적화 방법**
+
+- Fine tuning : 
+
+## 2. Answer Analyzer : 
+
+### 2.1 핵심 요구사항 및 KPI
 기술 면접의 특성을 고려하여 **정확도**와 **실시간성**을 최우선 지표로 설정합니다.
 
 
