@@ -27,17 +27,14 @@
 
 ### 1.3 최종 선정: Self-hosted Faster-Whisper
 
-**OpenAI Whisper 대비 4배 빠른 추론 속도와 한국어 특화 튜닝 가능성**을 근거로 선정했습니다.
+선정근거 
 
-- **[성능 최적화] CTranslate2 & Quantization**
-    - Transformer 모델 추론에 최적화된 엔진(CTranslate2)을 사용하여 기본 Whisper 대비 **4배 이상의 속도 향상**을 달성했습니다.
-    - 8-bit Quantization을 적용하여 정확도 손실 없이 메모리 사용량(VRAM)을 최소화하고 처리량을 증대시켰습니다.
-- **[기능 최적화] 실시간 스트리밍 구현**
-    - API가 지원하지 않는 **SSE 기반 실시간 자막** 기능을 `whisper-streaming` 백엔드로 자체 구현하여 Latency를 최소화했습니다.
-- **[정확도 개선] 한국어 데이터 Fine-tuning**
-    - 기존 Whisper 모델의 낮은 한국어 데이터 비중(약 17% 미만) 한계를 극복했습니다.
-    - 기술 면접 데이터셋을 활용한 Fine-tuning으로 전문 용어 인식률(CER)을 획기적으로 개선했습니다.
-- **[비용 효율] Serverless Architecture**
-    - Runpod Serverless를 활용하여 요청이 있을 때만 과금되는 구조를 채택했습니다.
-    - 빠른 처리 속도(4배) 덕분에 **동일 물량 처리 시 상용 API 대비 약 70~80% 비용 절감** 효과를 기대합니다.
+OpenAI Whisper 대비 4배 빠른 추론 속도와 스트리밍 지원을 근거로 선정했습니다.
+- Faster Whisper는 Transformer 추론에 최적화된 엔진(CTranslate2)과 8-bit 양자화(Quantization)를 적용하여, 기본 모델 대비 4배 이상의 속도 향상을 달성했습니다. 경량화된 모델임에도 정확도 손실 없이 메모리 효율과 처리량을 극대화하여, 빠른 응답 속도가 필수적인 본 서비스에 최적이라 판단했습니다.
+- 기존 API 호출 방식으로는 구현이 어려운 'Whisper Streaming'을 지원합니다. 이를 통해 SSE(Server-Sent Events) 기반으로 텍스트를 백엔드에 실시간 전송할 수 있어, 끊김 없는 사용자 경험을 제공할 수 있습니다.
+- 응답 속도와 정확도 사이에서 가장 이상적인 균형을 갖춘 large-v3-turbo를 MVP 모델로 채택했습니다. 추후 한국어 인식률 개선이 필요할 경우, 자체 Fine-tuning이 가능하다는 점도 확장성 측면에서 주요하게 고려되었습니다.
+- 요청이 있을 때만 과금되는 RunPod Serverless 구조를 채택하여 비용 효율성을 높였습니다. 특히 빠른 추론 속도 덕분에 동일한 양의 요청을 처리할 때 API 사용 대비 비용 절감 효과를 기대할 수 있습니다. 
+
+
+
 
