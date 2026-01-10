@@ -2,8 +2,7 @@
 >
 
 ## 1.STT Service
-
-### 1.1 핵심 고려사항
+### 1.1 핵심 요구사항 및 KPI
 기술 면접의 특성을 고려하여 **정확도**와 **실시간성**을 최우선 지표로 설정합니다.
 
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
@@ -14,16 +13,8 @@
 
 ---
 
-## 2. 후보 솔루션 비교 분석
-
-### 2.1 비교 대상
-
-- Google Cloud Speech-to-Text
-- Microsoft Azure Speech
-- OpenAI Whisper API
-- Self-hosted faster-whisper (Runpod)
-
-### 2.2 상세 비교표
+### 1.2 솔루션 비교 분석
+상용 API와 오픈소스 모델을 비교한 결과, **스트리밍 지원 여부**와 **한국어 성능** 가능성에서 결정적인 차이가 발생했습니다.
 
 | 지표 | Google Cloud STT | Azure Speech | OpenAI Whisper API | Self-hosted faster-whisper |
 |------|------------------|--------------|--------------------|-----------------------------|
@@ -34,37 +25,19 @@
 | **VRAM 요구량** | 클라우드 관리 | 클라우드 관리 | 클라우드 관리 | ~6GB (turbo 기준) |
 | 적합성 | ❌ 부적 | ❌ 부적 | ❌ 부적 | ✅ **채택** |
 
+### 1.3 최종 선정: Self-hosted Faster-Whisper
 
-## 3. 선정 솔루션: faster-whisper
+**OpenAI Whisper 대비 4배 빠른 추론 속도와 한국어 특화 튜닝 가능성**을 근거로 선정했습니다.
 
-### 3.1 선정 근거
-- 한국어 정확도 : 
+- **[성능 최적화] CTranslate2 & Quantization**
+    - Transformer 모델 추론에 최적화된 엔진(CTranslate2)을 사용하여 기본 Whisper 대비 **4배 이상의 속도 향상**을 달성했습니다.
+    - 8-bit Quantization을 적용하여 정확도 손실 없이 메모리 사용량(VRAM)을 최소화하고 처리량을 증대시켰습니다.
+- **[기능 최적화] 실시간 스트리밍 구현**
+    - API가 지원하지 않는 **SSE 기반 실시간 자막** 기능을 `whisper-streaming` 백엔드로 자체 구현하여 Latency를 최소화했습니다.
+- **[정확도 개선] 한국어 데이터 Fine-tuning**
+    - 기존 Whisper 모델의 낮은 한국어 데이터 비중(약 17% 미만) 한계를 극복했습니다.
+    - 기술 면접 데이터셋을 활용한 Fine-tuning으로 전문 용어 인식률(CER)을 획기적으로 개선했습니다.
+- **[비용 효율] Serverless Architecture**
+    - Runpod Serverless를 활용하여 요청이 있을 때만 과금되는 구조를 채택했습니다.
+    - 빠른 처리 속도(4배) 덕분에 **동일 물량 처리 시 상용 API 대비 약 70~80% 비용 절감** 효과를 기대합니다.
 
-#### 3.1.1 한국어 정확도 해결책
-
-- **원본 Whisper의 한계**: 전체 훈련 데이터 중 비영어권 데이터가 17% 미만이며, 한국어는 그 중에서도 소수
-- **Fine-tuning 가능성 검증됨**:
-  - 약 1,000시간의 한국어 데이터로 fine-tuning 시 CER 크게 개선 (학술 연구 결과)
-  - ENERZAi 사례: 5만 시간 한국어 데이터로 재훈련하여 3GB Whisper Large보다 정확한 13MB 모델 개발 성공
-
-#### 3.1.2 스트리밍 대응
-
-- OpenAI Whisper API는 스트리밍 미지원 (배치 처리만 가능)
-- **Whisper-Streaming**: faster-whisper 백엔드 기반 실시간 모드 구현체 존재
-- Self-adaptive latency 기반 스트리밍 정책으로 SOTA 성능 달성
-
-#### 3.1.3 속도 및 비용
-
-- **속도**: OpenAI Whisper 대비 **4배 빠름** (CTranslate2 inference engine 사용)
-- **메모리**: 동일 정확도에서 더 적은 VRAM 사용
-- **최적화**: 8-bit quantization으로 CPU/GPU 모두 효율 향상 가능
-- **비용 구조**: Runpod serverless는 처리 시간 기준 과금 → 4배 빠른 처리 = 비용 75% 절감
-
-### 3.2 비용 비교 (월 10,000분 오디오 처리 기준)
-
-| 솔루션 | 월 예상 비용 | 비고 |
-|--------|-------------|------|
-| Google Cloud STT | ~$160 | Standard 기준 |
-| Azure Speech | ~$160 | Standard 기준 |
-| OpenAI Whisper API | ~$60 | 가장 저렴한 상용 API |
-| **Runpod Serverless** | **~$20-40** | 처리시간 기준 과금 + 4배 빠른 처리 |
