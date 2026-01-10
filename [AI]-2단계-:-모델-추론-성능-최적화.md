@@ -70,21 +70,39 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 **💡 최적화 방법**
 
 
-
-## 3. LLM 기반 모듈 (Question Generator, Rubric Evaluator, Feedback Generator)
+## 3. Question Generator
 ### 3.1 핵심 요구사항 및 KPI
+| **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
+| --- | ------- | --- | --- | --- |
+| 1 | **속도** | 실시간 면접 흐름 유지를 위한 즉각적 분석 | **Latency (p95)** | < 500ms |
+| 2 | **정확도** | Bad-case 오분류 최소화 (False Negative 방지) | **Precision / Recall** | Recall > 95% (bad-case 누락 방지) |
+| 3 | **비용** | 고빈도 호출 모듈로 비용 효율성 중요 | **Cost per call** | < $0.001/건 |
+| 4 | **확장성** | 데이터 축적 후 자체 모델로 전환 가능 | **Migration readiness** | 학습 데이터 로깅 체계 구축 |
+
 ### 3.2 모델 비교 분석
 ### 3.3 최종 선정 : 
 
-## 4. Similarity Engine (VectorDB)
+
+## 4. Rubric Evaluator, 
 ### 4.1 핵심 요구사항 및 KPI
 ### 4.2 모델 비교 분석
 ### 4.3 최종 선정 : 
 
-## 5. TTS Service
+
+## 5. Feedback Generator
 ### 5.1 핵심 요구사항 및 KPI
 ### 5.2 모델 비교 분석
 ### 5.3 최종 선정 : 
+
+## 6. Similarity Engine (VectorDB)
+### 6.1 핵심 요구사항 및 KPI
+### 6.2 모델 비교 분석
+### 7.3 최종 선정 : 
+
+## 7. TTS Service
+### 7.1 핵심 요구사항 및 KPI
+### 7.2 모델 비교 분석
+### 7.3 최종 선정 : 
 
 
 
