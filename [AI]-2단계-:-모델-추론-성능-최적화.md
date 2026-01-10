@@ -43,6 +43,8 @@
 
 **💡 최적화 방법**
 
+- chunk size : 
+
 - Fine tuning : 
 
 ## 2. Answer Analyzer : 
