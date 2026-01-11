@@ -36,6 +36,7 @@ USER_ACCOUNT 삭제
 │  └─ USER_PRJ (CASCADE)
 │     └─ PRJ_HASHTAG (CASCADE)
 ├─ ANSWER (CASCADE)
+│  ├─ ANSWER_SESSION (CASCADE)
 │  ├─ ANSWER_METRIC (CASCADE)
 │  └─ ANSWER_HASHTAG (CASCADE)
 ├─ NOTIFICATION_TARGET (CASCADE)
@@ -58,6 +59,7 @@ CAMPAIGN 삭제
 ```
 QUESTION 삭제
 ├─ ANSWER (CASCADE)
+│  ├─ ANSWER_SESSION (CASCADE)
 │  ├─ ANSWER_METRIC (CASCADE)
 │  └─ ANSWER_HASHTAG (CASCADE)
 ├─ QUESTION_HASHTAG (CASCADE)
@@ -1159,6 +1161,260 @@ QUESTION 삭제
 | idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 작성된 답변 조회, 특정 기간 답변 통계, 답변 작성 추이 분석 등에 사용됩니다. ORDER BY created_at DESC 쿼리에서 인덱스 역순 스캔으로 빠른 정렬을 제공합니다. |
 | idx_deleted (deleted_at) | 삭제 상태 기준 필터링을 최적화합니다. 활성 답변(`deleted_at IS NULL`)과 삭제된 답변을 빠르게 구분합니다. 배치 정리 작업에서 삭제 대상 답변을 찾을 때 사용됩니다. |
 | idx_account_created (account_id, created_at, deleted_at) | **사용자별 최신 답변 조회 전용 복합 인덱스**입니다. 특정 사용자의 활성 답변을 시간 순으로 조회하는 가장 빈번한 쿼리 패턴을 최적화합니다. WHERE account_id=? AND deleted_at IS NULL ORDER BY created_at DESC 형태의 쿼리에서 세 컬럼 모두 인덱스를 활용하여 최고 성능을 제공합니다. |
+
+# ANSWER_SESSION 테이블
+
+메인 질문과 꼬리질문을 포함한 연속 답변을 하나의 세션으로 그룹핑하는 컨테이너 테이블로 답변들의 맥락을 유지하고 현재 진행 상태를 추적
+
+## 설계 배경 및 핵심 결정 사항
+
+### 세션의 핵심 목적: 답변 그룹핑 및 꼬리질문 맥락 관리
+
+- **주요 목적**: 메인 질문과 AI 생성 꼬리질문의 **연결 관계와 맥락**을 세션 단위로 관리
+- 꼬리질문은 사용자의 답변 내용을 실시간 분석하여 동적으로 생성되므로 세션 단위 맥락 유지가 필수입니다.
+- 답변 흐름 예시:
+
+```smalltalk
+    [세션 시작 - depth=1]
+    메인 질문: "프로세스와 스레드의 차이는?"
+    → 답변 1 (ANSWER, answer_session_id='uuid-123'): "프로세스는..."
+    
+    [AI 분석 → 꼬리질문 생성 및 QUESTION_HIER 저장 - depth=2]
+    → 세션 depth 증가 (1 → 2)
+    꼬리질문 1: "컨텍스트 스위칭 비용은?"
+    → 답변 2 (ANSWER, answer_session_id='uuid-123'): "컨텍스트 스위칭은..."
+    
+    [AI 분석 → 2차 꼬리질문 생성 - depth=3]
+    → 세션 depth 증가 (2 → 3)
+    꼬리질문 2: "멀티스레드 환경에서는?"
+    → 답변 3 (ANSWER, answer_session_id='uuid-123'): "스레드 풀을..."
+```
+
+- 세션 없이는 "답변 2가 어떤 메인 질문의 흐름에서 나왔는지" 추적 불가능
+
+### 극단적 단순화: 순수 메타데이터만 저장
+
+- **설계 철학**: 세션 테이블은 "답변들을 하나로 묶는 것"에만 집중
+- 통계, 분석, 모니터링은 외부 시스템으로 분리:
+    - Application Log (Structured Logging)
+    - Elasticsearch (로그 집계/분석)
+    - Spring Actuator Metrics (실시간 메트릭)
+    - Grafana/Prometheus (모니터링)
+- 추가 가능한 컬럼들과 대체 방안
+
+| 추가 가능한 컬럼 | 이유 | 대체 방안 |
+| --- | --- | --- |
+| answer_session_question_ids JSON | 질문 목록 저장 불필요 | QUESTION_HIER에서 조회 |
+| answer_session_total_questions | 통계 | `SELECT COUNT(DISTINCT question_id) FROM ANSWER WHERE answer_session_id=?` |
+| answer_session_preparation_time_sec | 설정 관리 | application.yml 또는 애플리케이션 로직 |
+| answer_session_answer_time_limit_sec | 설정 관리 | application.yml 또는 애플리케이션 로직 |
+| answer_session_enable_follow_up | 모드별 기본 정책 | 애플리케이션 로직 (mode 기반) |
+| answer_session_enable_tts | 설정 관리 | 애플리케이션 로직 |
+| answer_session_current_question_index | 순서 관리 불필요 | ANSWER.created_at으로 순서 판단 |
+| answer_session_answered_questions | 통계 | `SELECT COUNT(*) FROM ANSWER WHERE answer_session_id=?` |
+| answer_session_started_at | 통계 | `SELECT MIN(created_at) FROM ANSWER WHERE answer_session_id=?` |
+| answer_session_ended_at | 통계 | PRACTICE_SESSION.updated_at (status=COMPLETED 시) |
+| answer_session_last_activity_at | 모니터링 | PRACTICE_SESSION.updated_at |
+| answer_session_timeout_at | 타임아웃 제어 | 배치 작업 (updated_at 기준) |
+| answer_session_score | 통계 | Elasticsearch 집계 또는 캐싱 |
+| answer_session_total_duration_sec | 통계 | Elasticsearch 집계 |
+
+### answer_session_id: UUID 선택
+
+- `answer_session_id`는 VARCHAR(50) 타입의 UUID를 사용합니다.
+- BIGINT AUTO_INCREMENT 대신 UUID를 선택한 이유:
+    - API에서 session_id를 URL에 직접 노출 (`/api/v1/practice/sessions/{session_id}`)
+    - 예측 불가능한 ID로 보안 강화 (다른 사용자 세션 추측 불가)
+    - 분산 환경에서 충돌 없이 전역적으로 유일한 ID 생성 가능
+    - 샤딩 환경에서도 재생성 불필요
+- 단점인 인덱스 크기 증가(36바이트)는 보안과 확장성을 위해 감수
+
+### 질문 목록 및 계층 구조: QUESTION_HIER 활용
+
+- SESSION_QUESTION 테이블을 **추가하지 않음**
+- 이유:
+    - 질문 순서 관리 복잡도 제거 (seq_no 불필요)
+    - 부모-자식 관계는 QUESTION_HIER에 이미 존재 (Single Source of Truth)
+    - 답변 순서는 ANSWER.created_at으로 자연스럽게 판단
+- QUESTION_HIER와의 관계:
+
+```smalltalk
+    QUESTION_HIER (질문 계층 구조)
+      메인 질문 1 (depth=1, lft=1, rgt=10)
+        ├─ 꼬리질문 1-1 (depth=2, lft=2, rgt=5)
+        │   └─ 꼬리질문 1-1-1 (depth=3, lft=3, rgt=4)
+        └─ 꼬리질문 1-2 (depth=2, lft=6, rgt=9)
+    
+    PRACTICE_SESSION
+      answer_session_current_depth = 2 → 현재 1차 꼬리질문 단계
+    
+    ANSWER (답변 순서)
+      seq 1: question_id=1 (메인, depth=1)
+      seq 2: question_id=101 (꼬리1, depth=2)
+      seq 3: question_id=102 (꼬리2, depth=3)
+```
+
+### 실전 모드 vs 연습 모드
+
+**실전 모드 (V2)**
+
+- 연속된 메인 질문 + 꼬리질문 흐름
+- 세션 필수 (`answer_session_id` 존재)
+- `answer_session_mode` = 'REAL_INTERVIEW'
+- 타임아웃 적용 (배치 작업으로 ABANDONED 처리)
+
+**연습 모드 (현재 V1)**
+
+- 한 문제씩 독립적으로 풀이
+- **현재는 꼬리질문 없음**
+- 세션 불필요 (`answer_session_id` = NULL)
+
+**연습 모드 향후 확장 (V2+)**
+
+- 꼬리질문 기능 추가 시 세션 개념 도입
+- 메인 질문 1개 + 동적 생성 꼬리질문 N개를 하나의 세션으로 묶음
+- `answer_session_mode` = 'PRACTICE'로 구분
+- 실전 모드와 동일한 테이블 구조 활용 (타임아웃 없음)
+
+### 세션과 답변의 관계
+
+```smalltalk
+PRACTICE_SESSION (1)
+    ↓ 1:N
+ANSWER (N)
+    - answer_session_id = NULL → 일반 연습 모드 (꼬리질문 없음, 독립 답변)
+    - answer_session_id = UUID → 세션 모드 (꼬리질문 포함, 맥락 있는 연속 답변)
+        - 답변 순서: created_at으로 자동 정렬
+        - 질문 계층: QUESTION_HIER에서 조회
+```
+
+### 세션 상태 관리
+
+- `answer_session_status` 컬럼으로 세션 생명주기를 추적합니다:
+    - **READY**: 세션 생성됨, 아직 시작 전
+    - **IN_PROGRESS**: 사용자가 답변 진행 중
+    - **COMPLETED**: 모든 질문 답변 완료, 정상 종료
+    - **ABANDONED**: 중도 포기 또는 타임아웃
+- 상태 전이: READY → IN_PROGRESS → COMPLETED/ABANDONED
+- 동시 세션 방지: 한 사용자당 IN_PROGRESS 상태는 1개만 허용
+
+### depth 관리: 꼬리질문 제어용
+
+- `answer_session_current_depth`로 현재 질문 계층 레벨을 추적합니다.
+- depth 의미:
+    - 1 = 메인 질문
+    - 2 = 1차 꼬리질문
+    - 3 = 2차 꼬리질문 (최대)
+- **용도**: 꼬리질문 생성 제어 (통계 목적 아님)
+
+```java
+    // 꼬리질문 생성 가능 여부 판단
+    if (session.getCurrentDepth() < 3) {
+        // AI가 답변 분석 후 꼬리질문 생성
+        generateFollowUpQuestion();
+        session.setCurrentDepth(session.getCurrentDepth() + 1);
+    } else {
+        // 최대 depth 도달 → 다음 메인 질문으로
+        session.setCurrentDepth(1);
+    }
+```
+
+- 메인 질문 완료 후 depth 1로 초기화
+- 통계는 QUESTION_HIER.question_hier_depth_no로 집계
+
+### 통계 및 모니터링 외부화
+
+**1. Application Log (Structured Logging)**
+
+```java
+log.info("session.answer.submitted", 
+    kv("session_id", sessionId),
+    kv("account_id", accountId),
+    kv("question_id", questionId),
+    kv("depth", session.getCurrentDepth()),
+    kv("duration_ms", durationMs)
+);
+```
+
+**2. Elasticsearch (로그 집계/분석)**
+
+```json
+// 평균 세션 소요 시간
+GET qfeed-sessions-*/_search
+{
+  "aggs": {
+    "avg_duration": {
+      "avg": { "field": "duration_sec" }
+    }
+  }
+}
+```
+
+**3. Spring Actuator Metrics**
+
+```java
+meterRegistry.counter("session.answers.submitted",
+    "mode", mode,
+    "depth", String.valueOf(depth)
+).increment();
+```
+
+**4. 실시간 통계는 캐싱**
+
+```java
+@Cacheable(value = "session-stats", key = "#sessionId")
+public SessionStats getSessionStats(String sessionId) {
+    int totalAnswers = answerRepository.countBySessionId(sessionId);
+    Instant startedAt = answerRepository.findMinCreatedAt(sessionId);
+    // ...
+}
+```
+
+### CASCADE 삭제 정책
+
+- `account_id`: ON DELETE CASCADE - 사용자 탈퇴 시 세션도 삭제
+- 세션 삭제 시 ANSWER 테이블의 연결된 답변들도 CASCADE 삭제
+- 세션 → 답변 → 답변 메트릭 → 해시태그 → 파일 순으로 연쇄 삭제
+
+### CASCADE 영향 범위 (세션 삭제 시)
+
+- **ANSWER** → CASCADE 삭제 (세션의 모든 답변: 메인 + 꼬리질문)
+    - **ANSWER_METRIC** → CASCADE 삭제 (답변의 모든 평가 점수)
+    - **ANSWER_HASHTAG** → CASCADE 삭제 (답변의 모든 태그)
+    - **FILE** (video) → SET NULL 또는 CASCADE (답변 영상 파일)
+- **QUESTION_HIER** → 영향 없음 (꼬리질문은 독립적으로 유지, 다른 세션에서 재사용 가능)
+
+## 테이블 정의
+
+| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 세션 식별자 | answer_session_id | VARCHAR(50) | PRACTICE_SESSION | Y | - | Y | - | UUID |
+| 계정 식별자 | account_id | BIGINT | USER_ACCOUNT | Y | - | - | Y |  |
+| 세션 모드 | answer_session_mode | VARCHAR(20) | PRACTICE_SESSION | Y | 'REAL_INTERVIEW' | - | - |  |
+| 세션 상태 | answer_session_status | VARCHAR(20) | PRACTICE_SESSION | Y | 'READY' | - | - |  |
+| 세션 현재 depth | answer_session_current_depth | INT | PRACTICE_SESSION | Y | 1 | - | - |  |
+| 생성일시 | created_at | TIMESTAMP | PRACTICE_SESSION | Y | CURRENT_TIMESTAMP | - | - |  |
+| 수정일시 | updated_at | TIMESTAMP | PRACTICE_SESSION | N | - | - | - |  |
+
+## 컬럼 설명
+
+| 항목 | 설명 |
+| --- | --- |
+| answer_session_id | 세션을 식별하는 **전역 고유 ID**입니다. UUID 형식의 문자열(예: `550e8400-e29b-41d4-a716-446655440000`)로 저장되며 기본 키(PK)입니다. API URL에 직접 노출되므로(`/sessions/{session_id}`) 예측 불가능하여 보안성이 높고, 분산 환경에서도 충돌 없이 생성 가능합니다. ANSWER 테이블의 `answer_session_id`에서 외래 키로 참조하여 답변과 세션을 연결합니다. |
+| account_id | 이 세션을 생성한 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)로 ON DELETE CASCADE 설정으로 사용자 탈퇴 시 세션도 함께 삭제됩니다. NOT NULL로 모든 세션이 사용자를 가지도록 강제하며 사용자별 세션 이력 조회, 완주율 통계 등에 활용됩니다. |
+| answer_session_mode | **세션 모드**를 나타냅니다. 'REAL_INTERVIEW'(실전 모드, 기본값) 또는 'PRACTICE'(연습 모드, V2+ 확장)를 저장합니다. 향후 'MOCK_INTERVIEW', 'SPEED_PRACTICE' 등 다양한 모드 추가 가능하며 모드별로 다른 평가 기준 및 UI 제공 시 활용됩니다. 모드에 따라 애플리케이션 로직에서 시간 제한, TTS, 꼬리질문 활성화 등을 다르게 처리합니다. |
+| answer_session_status | **세션 상태**를 나타냅니다. 'READY'(생성됨, 기본값), 'IN_PROGRESS'(진행 중), 'COMPLETED'(완료), 'ABANDONED'(포기/타임아웃) 중 하나입니다. 첫 답변 제출 시 'IN_PROGRESS'로 전환되며, 동시 세션 방지를 위해 한 사용자는 IN_PROGRESS 상태 세션을 1개만 가질 수 있습니다. 배치 작업으로 장시간 IN_PROGRESS 세션을 ABANDONED로 전환합니다. |
+| answer_session_current_depth | **현재 진행 중인 질문 계층 깊이**입니다. 1=메인 질문, 2=1차 꼬리질문, 3=2차 꼬리질문을 의미하며 기본값은 1입니다. **용도는 꼬리질문 생성 제어**로 AI가 답변 분석 후 꼬리질문을 생성할 수 있습니다. 통계 목적이 아니며 실제 질문 계층 정보는 QUESTION_HIER.question_hier_depth_no에서 조회합니다. 메인 질문 답변 완료 후 다시 1로 초기화됩니다. |
+| created_at | **세션 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 사용자가 언제 세션을 시작했는지 추적할 수 있으며, 세션 이력 관리, 일일/주간/월간 연습 통계 집계 등에 활용됩니다. NOT NULL로 모든 세션이 생성 시각을 가지도록 강제합니다. 변경되지 않는 고정값입니다. |
+| updated_at | **세션 마지막 수정 일시**입니다. 기본값은 CURRENT_TIMESTAMP이며 ON UPDATE CURRENT_TIMESTAMP 설정으로 세션 정보가 변경될 때마다 자동으로 현재 시각으로 갱신이 필요합니다. 진행 상태 변경, depth 업데이트, 상태 전이 등의 이력 추적에 활용되며 **타임아웃 판단 기준**으로도 사용됩니다 (updated_at < NOW() - 10분 → ABANDONED). NOT NULL로 모든 세션이 최종 수정 시각을 가지도록 강제합니다. |
+
+## 인덱스
+
+| 항목 | 설명 |
+| --- | --- |
+| PRIMARY KEY (answer_session_id) | 기본 키로 UUID 문자열을 인덱싱합니다. 세션을 고유하게 식별하며 ANSWER 테이블에서 외래 키로 참조 시 사용됩니다. UUID의 무작위성으로 인해 클러스터드 인덱스 효율은 낮지만 보안성과 분산 생성 이점이 더 중요합니다. |
+| idx_account_status (account_id, answer_session_status) | **사용자별 세션 조회 전용 복합 인덱스**입니다. 특정 사용자의 특정 상태 세션을 조회하는 가장 빈번한 쿼리 패턴을 최적화합니다. WHERE account_id=? AND answer_session_status='IN_PROGRESS' 형태의 쿼리에서 두 컬럼 모두 인덱스를 활용합니다. 동시 세션 방지 체크, 사용자별 세션 이력 조회, 완주율 통계 등에 활용됩니다. |
+| idx_status_updated (answer_session_status, updated_at) | **타임아웃 세션 감지 전용 복합 인덱스**입니다. 배치 작업에서 장시간 무응답 세션을 찾을 때 사용됩니다. WHERE answer_session_status='IN_PROGRESS' AND updated_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE) 형태의 쿼리를 최적화하여 좀비 세션을 효율적으로 정리합니다. |
 
 # ANSWER_METRIC 테이블
 
