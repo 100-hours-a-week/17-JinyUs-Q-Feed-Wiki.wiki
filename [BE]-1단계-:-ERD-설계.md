@@ -21,9 +21,54 @@
         - BIGINT : 최대 값 약 1844경/922경
     - 초기 BIGINT 지정
 
-# 주요 CASCADE 체인 요약
+# 전체 CASCADE 체인
+```
+USER_ACCOUNT 삭제
+├─ PRACTICE_SESSION (CASCADE)
+│   └─ ANSWER (CASCADE)
+│       ├─ ANSWER_METRIC (CASCADE)
+│       ├─ ANSWER_HASHTAG (CASCADE)
+│       └─ FILE.answer_video_file_id (SET NULL)
+├─ ANSWER (세션 없는 답변, CASCADE)
+│   ├─ ANSWER_METRIC (CASCADE)
+│   ├─ ANSWER_HASHTAG (CASCADE)
+│   └─ FILE.answer_video_file_id (SET NULL)
+├─ FILE (업로드 파일, CASCADE)
+├─ USER_NOTIFICATION (CASCADE)
+└─ USER_NOTIFICATION_PREFERENCE (CASCADE)
 
-## 사용자 탈퇴 시 (USER_ACCOUNT 삭제)
+ANSWER_SESSION 삭제
+└─ ANSWER (CASCADE)
+    ├─ ANSWER_METRIC (CASCADE)
+    ├─ ANSWER_HASHTAG (CASCADE)
+    └─ FILE.answer_video_file_id (SET NULL)
+
+QUESTION 삭제
+├─ QUESTION_HIER (CASCADE)
+├─ ANSWER (CASCADE)
+│   ├─ ANSWER_METRIC (CASCADE)
+│   ├─ ANSWER_HASHTAG (CASCADE)
+│   └─ FILE.answer_video_file_id (SET NULL)
+└─ HASHTAG_REL (CASCADE)
+
+ANSWER 삭제
+├─ ANSWER_METRIC (CASCADE)
+└─ ANSWER_HASHTAG (CASCADE)
+
+HASHTAG 삭제
+├─ HASHTAG_REL (CASCADE)
+└─ ANSWER_HASHTAG (CASCADE)
+
+FILE 삭제
+└─ ANSWER.answer_video_file_id (SET NULL)
+
+NOTIFICATION_TEMPLATE 삭제
+└─ USER_NOTIFICATION (CASCADE)
+```
+
+## 주요 CASCADE 체인 요약
+
+### 사용자 탈퇴 시 (USER_ACCOUNT 삭제)
 
 ```
 USER_ACCOUNT 삭제
@@ -36,7 +81,6 @@ USER_ACCOUNT 삭제
 │  └─ USER_PRJ (CASCADE)
 │     └─ PRJ_HASHTAG (CASCADE)
 ├─ ANSWER (CASCADE)
-│  ├─ ANSWER_SESSION (CASCADE)
 │  ├─ ANSWER_METRIC (CASCADE)
 │  └─ ANSWER_HASHTAG (CASCADE)
 ├─ NOTIFICATION_TARGET (CASCADE)
@@ -44,7 +88,7 @@ USER_ACCOUNT 삭제
 └─ FILE.account_id (SET NULL)
 ```
 
-## 캠페인 삭제 시 (CAMPAIGN 삭제)
+### 캠페인 삭제 시 (CAMPAIGN 삭제)
 
 ```
 CAMPAIGN 삭제
@@ -54,19 +98,18 @@ CAMPAIGN 삭제
       └─ NOTIFICATION_DELIVERY_ATTEMPT (CASCADE)
 ```
 
-## 질문 삭제 시 (QUESTION 삭제)
+### 질문 삭제 시 (QUESTION 삭제)
 
 ```
 QUESTION 삭제
 ├─ ANSWER (CASCADE)
-│  ├─ ANSWER_SESSION (CASCADE)
 │  ├─ ANSWER_METRIC (CASCADE)
 │  └─ ANSWER_HASHTAG (CASCADE)
 ├─ QUESTION_HASHTAG (CASCADE)
 └─ QUESTION_HIER (CASCADE)
 ```
 
-## 주의사항
+### 주의사항
 
 - **RESTRICT 정책**: QUESTION_CATEGORY, NOTIFICATION_TEMPLATE은 사용 중일 때 삭제 불가
 - **SET NULL 정책**: FILE, NOTICE 작성자 정보는 삭제되어도 데이터는 유지
