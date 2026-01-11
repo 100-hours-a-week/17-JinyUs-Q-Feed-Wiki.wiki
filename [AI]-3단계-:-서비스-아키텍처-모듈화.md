@@ -119,6 +119,7 @@
 | `/v2/interview/feedback/generate` | POST | 피드백 생성 완료 콜백 | AI Server → API Gateway |
 
 ### 3.2 통신 방식
+<img width="764" height="221" alt="스크린샷 2026-01-11 오후 10 37 54" src="https://github.com/user-attachments/assets/81933791-3681-4bc5-85c8-6663ff5acaa1" />
 
 
 **설계 원칙**:
