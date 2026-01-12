@@ -1,7 +1,7 @@
 >기술 면접 연습 플랫폼 'Q-FEED'의 AI 모델 추론 성능을 분석하고, 서비스 요구사항에 부합하는 최적화 전략을 제시합니다.
 >
 
-## 1. STT Service : **Faster-Whisper(larve-v3-turbo)**
+## 1. STT Service : 음성파일을 텍스트로 변환
 ### 1.1 핵심 요구사항 및 KPI
 기술 면접의 특성을 고려하여 **정확도**와 **실시간성**을 최우선 지표로 설정합니다.
 
@@ -47,7 +47,7 @@
 
 - Fine tuning : 
 
-## 2. Answer Analyzer : 
+## 2. Answer Analyzer : bad case 필터링, 꼬리질문 생성 여부, 취약한 답변 필터링
 
 ### 2.1 핵심 요구사항 및 KPI
 Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)의 게이트키퍼 역할을 수행합니다. 불필요한 LLM 호출을 조기 차단하여 비용과 latency를 최적화하는 것이 핵심입니다.
@@ -70,7 +70,7 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 **💡 최적화 방법**
 
 
-## 3. Question Generator(동기)
+## 3. Question Generator(동기) : 꼬리 질문 생성
 ### 3.1 핵심 요구사항 및 KPI
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
 | --- | ------- | --- | --- | --- |
@@ -91,7 +91,7 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 
 Semantic Caching : 
 
-## 4. Rubric Evaluator
+## 4. Rubric Evaluator : 루브릭 평가 지표를 기반으로 사용자의 답변 평가
 ### 4.1 핵심 요구사항 및 KPI
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
 | --- | ------- | --- | --- | --- |
@@ -108,23 +108,22 @@ Semantic Caching :
 prompt Caching : 
 
 
-## 5. Feedback Generator
+## 5. Feedback Generator : 면접의 종합적인 피드백 생성 기능
 ### 5.1 핵심 요구사항 및 KPI
 | **우선순위** | **구분** | **주요 요구사항** | **평가 지표 (KPI)** | **목표 수준** |
 | --- | ------- | --- | --- | --- |
-| 1 | **품질** | 구체적이고 실행 가능한 피드백 | Actionability Score |  |
 | 2 | **비용** | Batch API 활용 | **Cost per feedback**<br>**Avg Token Count** | < $0.01/건 |
 | 4 | **완료율** | 제한 시간 내 전달 | **SLA 준수율** | > 99% (30분 내) |
 
 ### 5.2 모델 비교 분석
 ### 5.3 최종 선정 : 
 
-## 6. Similarity Engine (VectorDB)
+## 6. Similarity Engine (VectorDB) : 포토폴리오 임베딩 및 유사도 검증
 ### 6.1 핵심 요구사항 및 KPI
 ### 6.2 모델 비교 분석
 ### 7.3 최종 선정 : 
 
-## 7. TTS Service
+## 7. TTS Service : 텍스트를 음성파일로 변환
 ### 7.1 핵심 요구사항 및 KPI
 ### 7.2 모델 비교 분석
 ### 7.3 최종 선정 : 
