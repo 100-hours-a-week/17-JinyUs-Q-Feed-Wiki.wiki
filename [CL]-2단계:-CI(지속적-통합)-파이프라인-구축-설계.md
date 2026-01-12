@@ -600,21 +600,17 @@ flowchart TD
 
 ---
 
-# **부록**
+# 부록
 
-<details>
-<summary><strong>부록 A. 모듈별 CI 파이프라인</strong></summary>
+## 부록 A. 모듈별 CI 파이프라인
 
 - [Frontend CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Frontend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 - [Backend CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Backend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 - [AI Server CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-AI-Server-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 - [통합 CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-%ED%86%B5%ED%95%A9-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 
-</details>
 
-
-<details>
-<summary><strong>부록 B. 정적 분석 도구 선정</strong></summary>
+## 부록 B. 정적 분석 도구 선정
 
 ### **B.1 Frontend: ESLint**
 
@@ -684,11 +680,9 @@ select = ["E", "F", "S"]  # S = Security (Bandit 규칙)
 ```
 
 > 타입 검사는 Ruff 범위 외: 필요 시 mypy 별도 도입 검토
-</details>
 
 
-<details>
-<summary><strong>부록 C. 보안 도구 선정</strong></summary>
+## 부록 C. 보안 도구 선정
 
 4.3절 MVP 도구 선정 원칙에 따라 보안 도구를 선정함.
 
@@ -701,5 +695,3 @@ select = ["E", "F", "S"]  # S = Security (Bandit 규칙)
 - **pip-audit (AI)**: Python 의존성 CVE 검사. CI 단계 추가만으로 도입 가능
 - **OWASP Dependency-Check (BE)**: Gradle 플러그인 + NVD 다운로드로 초기 설정 비용 높음
 - **GitHub Dependabot**: 자동 PR 생성으로 노이즈 발생 가능, MVP에서 불필요
-
-</details>
