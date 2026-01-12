@@ -68,6 +68,8 @@
 | 502 | `STT_SERVICE_UNAVAILABLE` | STT 서비스 연결 실패 | Runpod 서버 연결 불가 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
 
+---
+
 ### 2.2. 피드백 생성 요청 (Trigger)
 
 > 백엔드 서버가 AI 서버에게 특정 면접 세션에 대한 피드백 생성을 요청합니다. AI서버 백그라운드에서 분석 작업을 시작합니다.
@@ -217,6 +219,8 @@ bad case filter -> weakness(LLM) -> tail_question(LLM) 순으로 필터링
 | 502 | `LLM_SERVICE_UNAVAILABLE` | LLM 서비스 연결 실패 | LLM API 연결 불가 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
 
+---
+
 ### 2.3. 포트폴리오 동기화 (RAG DB Update)
 
 > 사용자의 포트폴리오 데이터(3개의 프로젝트)를 AI 서버로 전송합니다. AI 서버는 이 데이터를 임베딩(Embedding)하여 벡터 DB(Vector DB)에 저장하고 유사 포토폴리오를 검사 시에 사용합니다
@@ -284,6 +288,8 @@ Error code
 | 502 | `VECTOR_DB_CONNECTION_FAILED` | 벡터 DB 연결 실패 |  연결 불가 |
 | 503 | `VECTOR_DB_WRITE_FAILED` | 벡터 DB 저장 실패 | 벡터 데이터 저장 중 오류 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
+
+---
 
 ### 2.4. 면접 꼬리질문 생성 (Follow-up Question) - v2
 
@@ -361,6 +367,8 @@ Error Code
 | 503 | `AI_SERVICE_TIMEOUT` | AI 서비스 타임아웃 | LLM 또는 TTS 서비스 응답 시간 초과 |
 | 503 | `VECTOR_DB_UNAVAILABLE` | 벡터 DB 이용 불가 | vector DB 연결 실패 |
 
+---
+
 ### 2.5. 피드백 생성 완료 (Callback) - v2
 
 > AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
@@ -430,6 +438,8 @@ Error Code
 }
 
 ```
+
+---
 
 ### 2.6. TTS (텍스트→음성파일) - V2
 
