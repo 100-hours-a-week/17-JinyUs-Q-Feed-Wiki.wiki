@@ -1820,6 +1820,12 @@ public SessionStats getSessionStats(String sessionId) {
 | idx_deleted (deleted_at) | 삭제 상태 기준 필터링을 최적화합니다. 활성 포트폴리오(`ptf_deleted_at IS NULL`)와 삭제된 포트폴리오를 빠르게 구분합니다. 배치 정리 작업에서 삭제 대상 포트폴리오를 찾을 때 사용됩니다. |
 | idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 생성된 포트폴리오 조회, 특정 기간 가입 사용자 통계 등에 사용됩니다. |
 
+# 9개 테이블 버젼(V3 기준 복잡성 설계)
+### 현재는 간소화 버젼으로 진행 예정
+- USER_DEVICE (웹 푸시 토큰)
+- USER_NOTIFICATION_PREF (수신 설정)
+- USER_NOTIFICATION (인앱 알림 이력)
+- NOTICE (공지사항 원본)
 
 # USER_DEVICE 테이블
 
