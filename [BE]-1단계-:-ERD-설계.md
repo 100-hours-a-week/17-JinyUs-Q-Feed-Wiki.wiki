@@ -11,16 +11,6 @@
         - BIGINT : 최대 값 약 1844경/922경
     - 초기 BIGINT 지정
 
-# ERD DB 설계 2차 제출(26-01-08)
-
-- Identifier(ID)
-    - BIGINT
-    - 서비스 확장성 고려
-    - INT에서 BIGINT 변경 시 비용 높음
-        - INT : 최대 값 약 42억(Unsigned)/21억(signed)
-        - BIGINT : 최대 값 약 1844경/922경
-    - 초기 BIGINT 지정
-
 # 전체 CASCADE 체인
 ```
 USER_ACCOUNT 삭제
