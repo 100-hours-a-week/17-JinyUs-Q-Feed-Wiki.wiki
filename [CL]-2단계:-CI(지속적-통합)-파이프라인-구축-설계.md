@@ -4,9 +4,7 @@
 
 ### **1.1 서비스 개요**
 
-Q-Feed(큐피드)는 개발 직군 면접 준비생을 위한 AI 피드백 플랫폼이다. 서비스 상세는 1단계 배포 설계 문서를 참조한다.
-
-- [x] **위키 링크 걸기**
+Q-Feed(큐피드)는 개발 직군 면접 준비생을 위한 AI 피드백 플랫폼이다. 서비스 상세는 [1단계 배포 설계 문서](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-1%EB%8B%A8%EA%B3%84:-Big-Bang-%EB%B0%A9%EC%8B%9D-%EC%88%98%EC%9E%91%EC%97%85-%EB%B0%B0%ED%8F%AC-%EC%84%A4%EA%B3%84)를 참조한다.
 
 ---
 
@@ -59,18 +57,13 @@ GitHub Flow 기반의 브랜치 전략을 사용한다.
 | CI 통과 필수 | PR의 모든 CI 검사 통과 후 머지 가능 |
 | 리뷰 승인    | 최소 1명 이상 승인 권장             |
 
----
-
 # **문제 분석 및 CI 도입 필요성**
 
 ## **2. 현재 방식의 문제점**
 
 Q-Feed는 현재 CI 파이프라인 없이 수작업 기반의 개발/배포 프로세스를 사용하고 있음. 이 방식에서 발생할 수 있는 문제점을 코드 통합, 품질 관리, 멀티 서비스 통합 관점에서 분석함.
 
----
-
 ### **2.1 코드 통합 단계의 문제**
-
 현재 Q-Feed의 코드 통합 과정은 다음과 같이 진행됨:
 
 1. FE/BE/AI가 각자 **별도 레포지토리**에서 개발
@@ -151,7 +144,7 @@ Q-Feed는 Frontend, Backend, AI Server 3개 서비스가 독립적인 저장소�
 
 ## **3. CI 도입 필요성**
 
-### **CI가 해결하는 문제들**
+### **3.1 CI가 해결하는 문제들**
 
 CI는 코드 변경 시마다 자동으로 빌드, 테스트, 정적 분석을 실행하여 문제를 조기에 발견함. 이를 통해 앞서 분석한 문제들을 다음과 같이 해결할 수 있음:
 
@@ -160,7 +153,7 @@ CI는 코드 변경 시마다 자동으로 빌드, 테스트, 정적 분석을 �
 3. **품질 게이트 강제**: 테스트 통과, 정적 분석 통과를 머지 조건으로 설정하여 품질 기준을 강제할 수 있음.
 4. **통합 CI를 통한 조기 검증**: qfeed-cloud 레포지토리에서 3개 서비스 artifact를 가져와 통합 검증을 수행하면, 배포 전에 서비스 간 문제를 발견할 수 있음.
 
-### **문제 유형별 해결 방안**
+### **3.2 문제 유형별 해결 방안**
 
 | 문제                     | CI 해결 방안                           | 기대 효과                       |
 | ------------------------ | -------------------------------------- | ------------------------------- |
@@ -426,12 +419,14 @@ flowchart TD
 
 ```
 
+---
+
 ### **7.2 영역별 CI 파이프라인**
 
-- **FE**: [Frontend CI 상세](https://file+.vscode-resource.vscode-cdn.net/Users/jinyshin/projects/testyfolder/docs/ci/fe-ci.md)
-- **BE**: [Backend CI 상세](https://file+.vscode-resource.vscode-cdn.net/Users/jinyshin/projects/testyfolder/docs/ci/be-ci.md)
-- **AI**: [AI Server CI 상세](https://file+.vscode-resource.vscode-cdn.net/Users/jinyshin/projects/testyfolder/docs/ci/ai-ci.md)
-- **Cloud (통합 CI)**: [통합 CI 상세](https://file+.vscode-resource.vscode-cdn.net/Users/jinyshin/projects/testyfolder/docs/ci/cloud-ci.md)
+- **FE CI**: [Frontend CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Frontend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
+- **BE CI**: [Backend CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-Backend-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
+- **AI CI**: [AI Server CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-AI-Server-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
+- **통합 CI**: [통합 CI 상세](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-%ED%86%B5%ED%95%A9-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 
 ## **8. 브랜치 전략 연계**
 
@@ -442,6 +437,8 @@ flowchart TD
 - `main`: 항상 “빌드/테스트 통과” 상태 유지
 - `feature/*`: 기능 개발
 - PR로만 main에 머지(직접 push 제한 권장)
+
+---
 
 ### **8.2 CI 트리거 정책**
 
@@ -467,13 +464,17 @@ flowchart TD
 | 리소스 효율성    | 불필요한 CI 실행 최소화, MVP 단계에서 불필요한 복잡성 회피                          |
 | 대안적 품질 확보 | IDE 린트 설정 팀 공통 적용, 커밋 전 로컬 테스트 실행 권장                           |
 
+---
+
 ### **8.3 전략 및 정책에 대한 근거**
 
 - PR에서 깨진 코드를 걸러 main 안정성을 확보해야 함.
 - main에서 아티팩트를 만들면 "현재 main의 배포 후보"를 일관되게 확보할 수 있음.
 - tag는 배포 단위를 고정시키는 가장 단순한 방법이며, Big Bang 배포에서 "같은 버전 세트"를 맞추는 기반이 됨.
 
-### **8.5 공통 품질 기준**
+---
+
+### **8.4 공통 품질 기준**
 
 ### **테스트 기준 (빅뱅 배포 맞춤)**
 
@@ -491,7 +492,7 @@ flowchart TD
 
 ### **보안 검사 (공통)**
 
-> 도구 선정 근거는 부록 C. 보안 도구 선정 참조
+> 도구 선정 근거는 [부록 C. 보안 도구 선정](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-2%EB%8B%A8%EA%B3%84:-CI(%EC%A7%80%EC%86%8D%EC%A0%81-%ED%86%B5%ED%95%A9)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-%EC%84%A4%EA%B3%84#%EB%B6%80%EB%A1%9D-c-%EB%B3%B4%EC%95%88-%EB%8F%84%EA%B5%AC-%EC%84%A0%EC%A0%95) 참조
 
 **MVP 보안 검사 구성:**
 
@@ -537,6 +538,8 @@ flowchart TD
 - GitHub Actions에서 `sarisia/actions-status-discord` 액션 사용
 - `secrets.DISCORD_WEBHOOK_URL` 환경변수로 웹훅 URL 관리
 
+---
+
 ### **9.2 실패 대응 절차**
 
 | 단계 | 상황               | 대응                                      |
@@ -547,6 +550,8 @@ flowchart TD
 | 3-B  | 일시적 실패인 경우 | GitHub Actions "Re-run failed jobs" 버튼  |
 | 4    | 반복 실패 시       | 팀 채널에 공유 후 함께 디버깅             |
 
+---
+
 ### **9.3 머지 차단**
 
 모든 레포지토리(FE, BE, AI, cloud)에 Branch Protection Rule 적용.
@@ -554,8 +559,6 @@ flowchart TD
 | 규칙                          | 내용                 |
 | ----------------------------- | -------------------- |
 | Require status checks to pass | CI 통과 전 머지 불가 |
-
----
 
 # **향후 확장**
 
@@ -568,6 +571,8 @@ flowchart TD
 | FE     | npm       | `actions/setup-node@v4` cache: "npm"     |
 | BE     | Gradle    | `actions/setup-java@v4` cache: "gradle"  |
 | AI     | uv        | `astral-sh/setup-uv@v4` (자체 캐시 내장) |
+
+---
 
 ### **10.2 향후 최적화 검토 항목**
 
@@ -594,6 +599,8 @@ flowchart TD
 | 테스트 규모 증가 | 테스트 실행 시간 증가 | 병렬 실행, 테스트 분할 검토 |
 | 팀 규모 확대     | PR/머지 빈도 증가     | 통합 CI 자동화 트리거 검토  |
 
+---
+
 ### **11.2 CD 연계 방향**
 
 [CD 파이프라인 문서](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-3%EB%8B%A8%EA%B3%84:-CD(%EC%A7%80%EC%86%8D%EC%A0%81-%EB%B0%B0%ED%8F%AC)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95) 참조. CI는 아티팩트 생성까지만 책임.
@@ -609,6 +616,7 @@ flowchart TD
 - [AI Server CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-AI-Server-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 - [통합 CI 파이프라인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-%ED%86%B5%ED%95%A9-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)
 
+---
 
 ## 부록 B. 정적 분석 도구 선정
 
@@ -681,6 +689,7 @@ select = ["E", "F", "S"]  # S = Security (Bandit 규칙)
 
 > 타입 검사는 Ruff 범위 외: 필요 시 mypy 별도 도입 검토
 
+---
 
 ## 부록 C. 보안 도구 선정
 
