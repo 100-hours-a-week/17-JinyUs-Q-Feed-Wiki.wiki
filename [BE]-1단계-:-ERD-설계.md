@@ -2303,596 +2303,6 @@ USER_DEVICE의 한 Row는 **하나의 푸시 방식만 대표**합니다.
 | idx_deleted (notice_deleted_at) | 삭제 상태 기준 필터링을 최적화합니다. 활성 공지와 삭제된 공지를 빠르게 구분합니다. 일반 조회에서는 삭제된 공지를 자동으로 제외하는 데 사용됩니다. |
 | idx_created_by (created_by) | 작성자별 공지 조회를 최적화합니다. 특정 관리자가 작성한 공지 목록 조회, 작성자 통계 등에 사용되며 외래 키 인덱스로도 기능합니다. |
 
-# CAMPAIGN 테이블
-
-- 알림 발송 작업 단위를 관리하는 핵심 테이블
-- 스케줄, 대상 조건, 발송 상태를 관리하며 중복 실행 방지의 중심 역할
-
-## 설계 배경 및 핵심 결정 사항
-
-### 캠페인의 역할
-
-- **"한 번의 발송 작업" 단위**를 표현합니다.
-- 캠페인은 특정 알림을 특정 시점에 특정 대상에게 발송하는 작업입니다.
-- 예시:
-    - `NOTICE:123` - 123번 공지사항 발송
-    - `REVISIT:D3:20260108` - 2026-01-08의 재방문 D3 푸시
-    - `ANSWER_FEEDBACK:456` - 456번 답변 피드백 완료 알림
-
-### 캠페인 타입별 구분
-
-- `campaign_type_cd`로 캠페인 종류를 구분합니다:
-    - **NOTICE**: 공지사항 발송
-    - **REVISIT**: 재방문 유도 (D1, D3, D7 등)
-    - **ANSWER_FEEDBACK**: 답변 AI 피드백 완료 알림
-    - **PROJECT_REMINDER**: 프로젝트 작성 독려
-- 타입별로 다른 발송 로직 및 대상 선정 기준 적용
-
-### 중복 실행 방지: campaign_key
-
-- **UNIQUE (campaign_key)** 제약으로 중복 캠페인 생성을 방지합니다.
-- `campaign_key`는 "이 캠페인은 유일하다"를 보장하는 비즈니스 키입니다.
-- 설계 전략:
-    - 공지: `NOTICE:{notice_id}` - 같은 공지는 1회만 발송
-    - 재방문 D3: `REVISIT:D3:{yyyyMMdd}` - 하루에 1회만 발송
-    - 답변 피드백: `ANSWER_FEEDBACK:{answer_id}` - 같은 답변 1회만
-- Quartz/스케줄러가 중복 생성을 시도해도 DB가 UNIQUE 위반으로 차단
-- **SPOF(Single Point of Failure) 방지 및 재시도 안전성 확보**
-
-### 캠페인 상태 관리
-
-- `campaign_status_cd`로 캠페인 실행 상태를 추적합니다:
-    - **READY**: 실행 대기 중
-    - **RUNNING**: 실행 중 (워커가 처리 중)
-    - **COMPLETED**: 완료
-    - **FAILED**: 실패
-    - **CANCELLED**: 취소됨
-
-### 스케줄링 시점 관리
-
-- `campaign_scheduled_at`은 캠페인이 실행될 예정 시각입니다.
-- 워커가 이 시각을 기준으로 실행할 캠페인을 조회합니다
-    - 즉시 발송: `campaign_scheduled_at = NOW()`
-    - 예약 발송: `campaign_scheduled_at = 미래 시각`
-
-### 템플릿 연결
-
-- `noti_template_id`를 통해 NOTIFICATION_TEMPLATE과 연결됩니다.
-- 캠페인 생성 시 어떤 메시지 템플릿을 사용할지 지정
-- 같은 템플릿을 여러 캠페인에서 재사용 가능
-- ON DELETE RESTRICT로 사용 중인 템플릿 삭제 방지
-
-### 실행 시점 추적
-
-- `campaign_started_at`: 캠페인 실행 시작 시각 (RUNNING 전환 시)
-- `campaign_completed_at`: 캠페인 완료 시각 (COMPLETED/FAILED 전환 시)
-- 실행 소요 시간 = completed_at - started_at
-- 성능 모니터링 및 병목 구간 파악에 활용
-
-### 재방문 푸시의 날짜 정책
-
-- **"재방문 D3는 하루 1회"** 같은 정책은 campaign_key에 날짜 포함:
-    - `REVISIT:D3:20260108` - 2026-01-08의 D3 푸시
-    - `REVISIT:D3:20260109` - 2026-01-09의 D3 푸시
-- 날짜가 바뀌면 새로운 campaign_key로 별도 캠페인 생성
-- UNIQUE 제약으로 같은 날짜에 중복 실행 방지
-
-### 캠페인과 알림의 관계
-
-- CAMPAIGN (1) → NOTIFICATION (1 or N) → NOTIFICATION_TARGET (N)
-- 발송 전략에 따라 다름:
-    - **공통 메시지**: CAMPAIGN → NOTIFICATION 1건 → TARGET N건
-    - **개인화 메시지**: CAMPAIGN → NOTIFICATION N건 → TARGET N건
-
-### 워커 동시성 제어
-
-- 여러 워커가 동시에 같은 캠페인을 처리하지 않도록 제어 필요
-- Pessimistic(비관적) Lock 사용
-
-### CASCADE 삭제 정책
-
-- `noti_template_id`: ON DELETE RESTRICT - 사용 중인 템플릿 삭제 방지
-
-### 영향 범위 (캠페인 삭제 시)
-
-- **NOTIFICATION** → CASCADE 삭제 (캠페인의 모든 알림)
-    - → **NOTIFICATION_TARGET** → CASCADE 삭제 (모든 발송 대상)
-        - → **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (모든 전송 시도 이력)
-
-## 테이블 정의
-
-| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 캠페인 인조 식별자 | campaign_id | BIGINT | CAMPAIGN | Y | - | Y | - | AUTO_INCREMENT |
-| 캠페인 타입 코드 | campaign_type_cd | VARCHAR(50) | CAMPAIGN | Y | - | - | - |  |
-| 캠페인 키 | campaign_key | VARCHAR(200) | CAMPAIGN | Y | - | - | - | UNIQUE |
-| 템플릿 식별자 | noti_template_id | BIGINT | NOTIFICATION_TEMPLATE | Y | - | - | Y |  |
-| 상태 코드 | campaign_status_cd | VARCHAR(20) | CAMPAIGN | Y | 'READY' | - | - |  |
-| 예약 실행 일시 | campaign_scheduled_at | TIMESTAMP | CAMPAIGN | Y | - | - | - |  |
-| 시작 일시 | campaign_started_at | TIMESTAMP | CAMPAIGN | N | NULL | - | - |  |
-| 완료 일시 | campaign_completed_at | TIMESTAMP | CAMPAIGN | N | NULL | - | - |  |
-| 생성일시 | created_at | TIMESTAMP | CAMPAIGN | Y | CURRENT_TIMESTAMP | - | - |  |
-| 수정일시 | updated_at | TIMESTAMP | CAMPAIGN | N | - | - | - |  |
-
-## 컬럼 설명
-
-| 항목 | 설명 |
-| --- | --- |
-| campaign_id | 캠페인을 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION 테이블에서 외래 키로 참조하여 캠페인과 알림을 연결합니다. |
-| campaign_type_cd | **캠페인 타입 코드**입니다. 가능한 값: "NOTICE" (공지사항), "REVISIT" (재방문 유도), "ANSWER_FEEDBACK" (답변 피드백), "PROJECT_REMINDER" (프로젝트 독려). 최대 50자까지 가능하며 Application에서 Enum으로 관리할 수 있습니다. NOT NULL로 모든 캠페인이 타입을 가지도록 강제하며 타입별로 다른 발송 로직 및 대상 선정 기준을 적용합니다. |
-| campaign_key | **캠페인 유일성을 보장하는 비즈니스 키**입니다. UNIQUE 제약으로 중복 캠페인 생성을 방지하며, 스케줄러가 중복 생성을 시도해도 DB가 차단합니다. 형식: "NOTICE:{notice_id}", "REVISIT:D3:{yyyyMMdd}", "ANSWER_FEEDBACK:{answer_id}". 최대 200자까지 가능하며 NOT NULL로 모든 캠페인이 키를 가지도록 강제합니다. 재방문 푸시처럼 날짜별 1회 실행이 필요한 경우 campaign_key에 날짜를 포함합니다. |
-| noti_template_id | 이 캠페인에서 사용할 메시지 템플릿의 ID입니다. NOTIFICATION_TEMPLATE 테이블을 참조하는 외래 키(FK)로, ON DELETE RESTRICT 설정으로 사용 중인 템플릿 삭제를 방지합니다. NOT NULL로 모든 캠페인이 템플릿을 참조하도록 강제하며 템플릿을 통해 제목, 본문, 데이터 스키마를 정의합니다. |
-| campaign_status_cd | **캠페인 실행 상태 코드**입니다. 가능한 값: "READY" (대기), "RUNNING" (실행 중), "COMPLETED" (완료), "FAILED" (실패), "CANCELLED" (취소). 기본값은 READY이며 워커가 이 상태를 기준으로 처리할 캠페인을 조회합니다. NOT NULL로 모든 캠페인이 상태를 가지도록 강제하며, Application에서 Enum으로 관리할 수 있습니다. |
-| campaign_scheduled_at | **캠페인 실행 예정 일시**입니다. 워커가 이 시각 이후의 READY 상태 캠페인을 조회하여 실행합니다. 즉시 발송은 현재 시각, 예약 발송은 미래 시각으로 설정합니다. NOT NULL로 모든 캠페인이 실행 시각을 가지도록 강제하며 인덱스 조회의 핵심 컬럼입니다. |
-| campaign_started_at | **캠페인 실행 시작 일시**입니다. status_cd가 RUNNING으로 전환될 때 현재 시각으로 설정됩니다. NULL인 경우 아직 실행되지 않은 상태를 의미하며 실행 소요 시간 계산(campaign_completed_at - scampaign_tarted_at)에 사용됩니다. |
-| campaign_completed_at | **캠페인 완료 일시**입니다. status_cd가 COMPLETED 또는 FAILED로 전환될 때 현재 시각으로 설정됩니다. NULL인 경우 아직 완료되지 않은 상태를 의미하며 실행 소요 시간, 완료 통계 등에 활용됩니다. |
-| created_at | **캠페인 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 공지 발행 시점, 스케줄러 실행 시점 등 캠페인이 생성된 시각을 추적하며 NOT NULL로 모든 캠페인이 생성 시각을 가지도록 강제합니다. |
-| updated_at | **캠페인 수정 일시**입니다. 캠페인 정보가 수정될 때마다 자동으로 현재 시각으로 갱신이 필요합니다. 상태 변경, 실행 시각 기록 등이 발생할 때마다 업데이트되어 변경 이력 추적에 활용됩니다.  |
-
-## 인덱스
-
-| 항목 | 설명 |
-| --- | --- |
-| PRIMARY KEY (campaign_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. NOTIFICATION에서 외래 키로 참조 시 빠른 조인을 보장합니다. |
-| UNIQUE KEY uk_campaign_key (campaign_key) | **중복 캠페인 생성 방지를 위한 유니크 인덱스**입니다. 스케줄러나 배치 작업이 중복으로 캠페인을 생성하려 해도 DB가 자동으로 차단합니다. SPOF 방지 및 재시도 안전성을 확보하는 핵심 제약이며 campaign_key로 캠페인 존재 여부를 빠르게 확인하는 데도 사용됩니다. |
-| idx_status_scheduled (campaign_status_cd, campaign_scheduled_at) | **워커가 실행할 캠페인 조회 전용 복합 인덱스**입니다. 가장 핵심적이고 빈번한 쿼리 패턴인 "READY 상태이고 실행 시각이 된 캠페인"을 최적화합니다. WHERE campaign_status_cd='READY' AND campaign_scheduled_at <= NOW() ORDER BY campaign_scheduled_at ASC 형태의 쿼리에서 두 컬럼 모두 인덱스를 활용하여 워커 성능을 극대화합니다. |
-| idx_type (campaign_type_cd) | 캠페인 타입별 조회를 최적화합니다. 타입별 캠페인 통계, 특정 타입 캠페인 관리 등에 사용됩니다. 예: NOTICE 타입 캠페인만 조회, REVISIT 캠페인 실행 이력 분석. |
-| idx_template (noti_template_id) | 템플릿별 캠페인 조회를 최적화합니다. 특정 템플릿을 사용한 캠페인 목록 조회, 템플릿 사용 통계 등에 사용되며 외래 키 인덱스로도 기능합니다. |
-| idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 생성된 캠페인 조회, 특정 기간 캠페인 통계 등에 사용됩니다. |
-| idx_completed (campaign_completed_at) | 완료 시각 기준 조회를 최적화합니다. 최근 완료된 캠페인 조회, 완료 통계, 성능 분석 등에 사용됩니다. NULL 값도 인덱스에 포함되어 미완료 캠페인 필터링에도 활용됩니다. |
-
-# NOTIFICATION 테이블
-
-- 발송 메시지의 "정의(내용)" 단위를 관리하는 테이블
-- 캠페인에서 생성되는 실제 메시지 내용과 페이로드를 저장
-
-## 설계 배경 및 핵심 결정 사항
-
-### 알림 메시지의 역할
-
-- **"무엇을 보낼 것인가"**를 정의합니다.
-- 캠페인이 "언제, 누구에게" 발송할지 결정했다면, NOTIFICATION은 "어떤 내용을" 정의합니다.
-- NOTIFICATION (메시지 정의) → NOTIFICATION_TARGET (발송 대상) → 실제 푸시 전송
-
-### 캠페인과의 관계
-
-- `noti_campaign_id`를 통해 CAMPAIGN과 N:1 관계를 형성합니다.
-- 한 캠페인에 여러 알림이 생성될 수 있습니다:
-    - 공통 메시지: 1개 NOTIFICATION → N개 TARGET (효율적)
-    - 개인화 메시지: N개 NOTIFICATION → N개 TARGET (개인화)
-- ON DELETE CASCADE로 캠페인 삭제 시 알림도 함께 삭제
-
-### 템플릿 연결 및 렌더링
-
-- `noti_template_id`를 통해 NOTIFICATION_TEMPLATE과 연결됩니다.
-- 템플릿 변수를 실제 값으로 치환하여 최종 메시지 생성
-- 템플릿과 분리하여 같은 템플릿으로 다양한 메시지 생성 가능
-
-### 페이로드 저장: noti_payload_json
-
-- `noti_payload_json`은 **실제 전송할 데이터**를 JSON 형식으로 저장합니다.
-- 페이로드 구성 요소:
-    - **title**: 푸시 알림 제목 (템플릿 렌더링 결과)
-    - **body**: 푸시 알림 본문 (템플릿 렌더링 결과)
-    - **data**: 추가 데이터 (딥링크, 참조 ID 등)
-
-### 공통 메시지 vs 개인화 메시지 전략
-
-- **공통 메시지 (권장)**:
-    - 모든 사용자에게 동일한 내용 발송
-    - NOTIFICATION 1건 → TARGET N건
-    - 예: 공지사항 "시스템 점검 안내"
-    - 장점: 저장 공간 절약, 관리 용이
-- **개인화 메시지**:
-    - 사용자마다 다른 내용 발송
-    - NOTIFICATION N건 → TARGET N건 (1:1 대응)
-    - 예: "홍길동님, 3일째 학습이 멈췄어요"
-    - 단점: 데이터 증가, TARGET 테이블 무거워짐
-- **트레이드오프**: 개인화 정도에 따라 선택
-    - 약한 개인화(이름만): payload를 TARGET으로 내릴 수도 있음
-    - 강한 개인화(콘텐츠 다름): NOTIFICATION 분리 필요
-
-### 딥링크 컬럼
-
-- 인앱 알림 클릭 시 이동할 URL을 저장합니다.
-- USER_NOTIFICATION은 메타데이터만 관리하고, 실제 내용은 NOTIFICATION에서 JOIN
-- 데이터 중복 최소화 (사용자별로 같은 딥링크를 중복 저장하지 않음)
-
-### JSON 타입 사용의 장점
-
-- MySQL 5.7+ JSON 네이티브 타입 사용
-- 장점:
-    - 유효성 검증 자동 (잘못된 JSON 저장 불가)
-    - JSON 함수로 쿼리 가능 (`JSON_EXTRACT`, `JSON_CONTAINS` 등)
-    - 인덱스 생성 가능 (Generated Column + Index)
-- 단점:
-    - TEXT보다 약간 큰 저장 공간
-    - 복잡한 JSON 쿼리는 성능 저하 가능
-
-### 채널 구분: noti_channel_cd
-
-- `noti_channel_cd`로 알림 채널을 구분합니다:
-    - **PUSH**: 푸시 알림 (APNs/FCM)
-    - **EMAIL**: 이메일 (향후 확장)
-    - **SMS**: 문자 메시지 (향후 확장)
-    - **IN_APP**: 인앱 알림 (향후 확장)
-- 현재는 PUSH만 지원하지만, 멀티 채널 확장 대비
-
-### 타임스탬프 관리
-
-- `created_at`: 알림 생성 시각 (캠페인 실행 시)
-- 발송 시각은 NOTIFICATION_TARGET에서 관리 (sent_at)
-
-### CASCADE 삭제 정책
-
-- `noti_campaign_id`: ON DELETE CASCADE - 캠페인 삭제 시 알림도 삭제
-- `noti_template_id`: ON DELETE RESTRICT - 사용 중인 템플릿 삭제 방지
-
-### 영향 범위 (알림 삭제 시)
-
-- **NOTIFICATION_TARGET** → CASCADE 삭제 (알림의 모든 발송 대상)
-    - → **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (전송 시도 이력)
-- **USER_NOTIFICATION** → CASCADE 삭제 (해당 알림의 모든 사용자별 이력)
-
-## 테이블 정의
-
-| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 알림 인조 식별자 | noti_id | BIGINT | NOTIFICATION | Y | - | Y | - | AUTO_INCREMENT |
-| 캠페인 식별자 | campaign_id | BIGINT | CAMPAIGN | Y | - | - | Y |  |
-| 템플릿 식별자 | noti_template_id | BIGINT | NOTIFICATION_TEMPLATE | Y | - | - | Y |  |
-| 딥링크 | noti_deeplink | VARCHAR(500) | NOTIFICATION | N | NULL | - | - |  |
-| 채널 코드 | noti_channel_cd | VARCHAR(20) | NOTIFICATION | Y | 'PUSH' | - | - |  |
-| 페이로드 JSON | noti_payload_json | JSON | NOTIFICATION | Y | - | - | - |  |
-| 생성일시 | created_at | TIMESTAMP | NOTIFICATION | Y | CURRENT_TIMESTAMP | - | - |  |
-
-## 컬럼 설명
-
-| 항목 | 설명 |
-| --- | --- |
-| noti_id | 알림을 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION_TARGET 테이블에서 외래 키로 참조하여 알림과 발송 대상을 연결합니다. |
-| campaign_id | 이 알림이 속한 캠페인의 ID입니다. CAMPAIGN 테이블을 참조하는 외래 키(FK)로, ON DELETE CASCADE 설정으로 캠페인 삭제 시 알림도 함께 삭제됩니다. NOT NULL로 모든 알림이 캠페인에 속하도록 강제하며 한 캠페인에 여러 알림이 속할 수 있습니다. |
-| noti_template_id | 이 알림에서 사용한 템플릿의 ID입니다. NOTIFICATION_TEMPLATE 테이블을 참조하는 외래 키(FK)로, ON DELETE RESTRICT 설정으로 사용 중인 템플릿 삭제를 방지합니다. NOT NULL로 모든 알림이 템플릿을 참조하도록 강제하며 템플릿 변수를 치환하여 최종 메시지를 생성합니다. |
-| noti_deeplink | **클릭 시 이동할 URL**입니다. NULL 허용으로 링크가 없는 단순 알림도 지원합니다. 예: "/notice/123", "/answers/456", "/projects". 최대 500자까지 가능하며 프론트엔드에서 라우팅 처리에 사용됩니다. 인앱 알림과 웹 푸시 모두 같은 딥링크를 사용합니다. |
-| noti_channel_cd | **알림 채널 코드**입니다. 가능한 값: "PUSH" (푸시 알림), "EMAIL" (이메일), "SMS" (문자), "IN_APP" (인앱 알림). 기본값은 PUSH이며 현재는 푸시 알림만 지원하지만 향후 멀티 채널 확장을 대비합니다. NOT NULL로 모든 알림이 채널 정보를 가지도록 강제하며 Application에서 Enum으로 관리할 수 있습니다. |
-| noti_payload_json | **실제 전송할 메시지 데이터**입니다. JSON 타입으로 제목, 본문, 추가 데이터를 포함합니다. 구조: `{"title": "...", "body": "...", "data": {...}}`. 템플릿 렌더링 결과가 저장되며 APNs/FCM 전송 시 이 데이터를 그대로 사용합니다. JSON 네이티브 타입으로 유효성 자동 검증되며 NOT NULL로 모든 알림이 페이로드를 가지도록 강제합니다. 공통 메시지는 동일한 payload를 여러 TARGET이 참조하고 개인화 메시지는 TARGET마다 다른 NOTIFICATION을 생성합니다. |
-| created_at | **알림 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 캠페인 실행 시 알림이 생성되는 시점을 기록하며 메시지 생성 소요 시간 분석 등에 활용됩니다. NOT NULL로 모든 알림이 생성 시각을 가지도록 강제합니다. |
-
-## 인덱스
-
-| 항목 | 설명 |
-| --- | --- |
-| PRIMARY KEY (noti_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. NOTIFICATION_TARGET에서 외래 키로 참조 시 빠른 조인을 보장합니다. |
-| idx_campaign (campaign_id) | 캠페인별 알림 조회를 최적화합니다. 특정 캠페인의 모든 알림 목록을 조회하거나 캠페인별 발송 메시지 통계를 계산할 때 사용됩니다. 외래 키 인덱스로도 기능하여 CAMPAIGN과의 조인 성능을 향상시킵니다. WHERE campaign_id=? 쿼리를 최적화합니다. |
-| idx_template (noti_template_id) | 템플릿별 알림 조회를 최적화합니다. 특정 템플릿을 사용한 알림 목록 조회, 템플릿 사용 통계 등에 사용되며 외래 키 인덱스로도 기능합니다. |
-| idx_channel (noti_channel_cd) | 채널별 알림 조회를 최적화합니다. 푸시/이메일/SMS 등 채널별 발송 통계, 채널별 알림 관리 등에 사용됩니다. 향후 멀티 채널 지원 시 중요한 인덱스가 됩니다. |
-| idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. 최근 생성된 알림 조회, 특정 기간 알림 통계 등에 사용됩니다. ORDER BY created_at DESC 쿼리에서 인덱스 역순 스캔으로 빠른 정렬을 제공합니다. |
-
-# NOTIFICATION_TARGET 테이블
-
-## 기준 엔티티
-
-- 팬아웃(fan-out) 결과물을 관리하는 발송 대상 테이블
-- "이 알림을 이 디바이스로 보낸다" 단위이며 워커가 처리하는 실제 작업 큐 역할
-
-## 설계 배경 및 핵심 결정 사항
-
-### 팬아웃의 개념
-
-- **팬아웃(Fan-out)**은 1개의 알림을 N명의 사용자/디바이스로 확산하는 과정입니다.
-- 흐름:
-
-```
-CAMPAIGN (1) 
-    → NOTIFICATION (1 or N)
-      → NOTIFICATION_TARGET (N) - 팬아웃 결과
-        → 메시지 큐 (Kafka/SQS)
-          → APNs/FCM 전송
-```
-
-- 예시:
-    - 공지사항 1건 → 활성 사용자 10,000명 → TARGET 10,000건 생성
-    - 재방문 D3 → 3일 미접속 500명 → TARGET 500건 생성
-
-### DB의 역할: 정합성 및 이력 관리
-
-- **DB는 메시지 큐가 아닌 정합성 및 이력 관리 목적**으로 사용합니다.
-- DB의 책임:
-    - 중복 발송 방지 (dedupe_key)
-    - 발송 대상 기록 (누구에게 보냈는가)
-    - 발송 결과 추적 (성공/실패 여부)
-    - 감사 및 통계 (발송 이력 조회)
-- 메시지 큐의 책임:
-    - 실제 작업 분배 및 처리
-    - 워커 간 부하 분산
-    - 재시도 메커니즘
-    - 빠른 Enqueue/Dequeue
-
-### 아키텍처 패턴
-
-- **Write-Through 패턴**:
-
-```
-1. DB에 TARGET 생성 (정합성 보장)
-2. 메시지 큐에 발송 작업 Enqueue
-3. 워커가 큐에서 작업 처리
-4. DB에 결과 업데이트 (상태, sent_at)
-```
-
-- 장점:
-    - DB는 가벼운 상태 관리만 수행
-    - 메시지 큐로 대규모 트래픽 처리
-    - 중복 방지는 DB UNIQUE 제약 활용
-    - 발송 이력은 DB에서 안전하게 보관
-
-### 발송 상태 관리
-
-- `noti_target_status_cd`로 발송 진행 상태를 추적합니다:
-    - **PENDING**: 발송 대기 중 (큐에 Enqueue됨)
-    - **SENT**: 발송 완료 (APNs/FCM 응답 성공)
-    - **FAILED**: 발송 실패 (영구 실패)
-    - **SKIPPED**: 발송 건너뜀 (수신 거부, 비활성 토큰 등)
-
-### 중복 발송 방지: noti_target_dedupe_key
-
-- **UNIQUE (noti_target_dedupe_key)** 제약으로 중복 발송을 방지합니다.
-- `noti_target_dedupe_key`는 "이 사용자에게 이 알림은 1회만" 정책을 구현하는 키입니다.
-- 설계 전략:
-    - 공지 1회: `NOTICE:{notice_id}:{account_id}`
-    - 재방문 D3 하루 1회: `REVISIT:D3:{yyyyMMdd}:{account_id}`
-    - 답변 피드백 1회: `ANSWER_FEEDBACK:{answer_id}:{account_id}`
-- 팬아웃 중복 실행해도 DB가 UNIQUE 위반으로 차단
-- 멱등성(Idempotency) 보장
-
-### 사용자 및 디바이스 참조
-
-- `noti_target_account_id`: 알림을 받을 사용자
-- `noti_target_device_id`: 실제 푸시를 받을 디바이스
-- NOT NULL로 관리하여 명확한 발송 대상 보장
-- 한 사용자가 여러 디바이스를 가진 경우 디바이스 수만큼 TARGET 생성
-
-### 발송 제공자 구분
-
-- `noti_target_provider_cd`로 푸시 서비스 제공자를 구분합니다:
-    - **APNS**: Apple Push Notification service (iOS)
-    - **FCM**: Firebase Cloud Messaging (Android/Web)
-- 디바이스 플랫폼에 따라 자동 결정
-- 제공자별로 다른 API 엔드포인트 및 페이로드 형식 사용
-
-### 타임스탬프 추적
-
-- `noti_target_queued_at`: 큐에 추가된 시각 (TARGET 생성 시)
-- `noti_target_sent_at`: 실제 발송된 시각 (APNs/FCM 응답 수신 시)
-- 발송 지연 시간 = sent_at - queued_at
-- SLA 모니터링, 성능 분석에 활용
-
-### 알림 선호도 필터링
-
-- 팬아웃 전에 USER_NOTIFICATION_PREF로 필터링 진행
-
-### CASCADE 삭제 정책
-
-- `noti_id`: ON DELETE CASCADE - 알림 삭제 시 TARGET도 삭제
-- `account_id`: ON DELETE CASCADE - 사용자 탈퇴 시 발송 대상 삭제
-- `device_id`: ON DELETE CASCADE - 디바이스 삭제 시 발송 대상 삭제
-
-### 메시지 큐 기반 아키텍처
-
-- **왜 메시지 큐를 사용하는가**
-    - DB 부하 최소화
-        - 상태 관리만, 작업 분배는 MQ
-    - 대규모 트래픽 처리
-    - 워커 동시성 제어 간소화
-    - 빠른 Enqueue/Dequeue 성능
-    - 내장 재시도 메커니즘
-- **DB와 큐의 역할 분리**
-    - DB(NOTIFICATION_TARGET):
-        - 발송 대상 등록
-            - 중복 방지
-        - 발송 이력 기록
-        - 상태 추적
-        - 감사 및 통계
-    - 메시지 큐:
-        - 작업 분배
-        - 워커 간 부하 분산
-        - 재시도 처리
-        - 처리 순서 보장
-
-### CASCADE 삭제 정책
-
-- `noti_id`: ON DELETE CASCADE - 알림 삭제 시 발송 대상도 삭제
-- `account_id`: ON DELETE CASCADE - 사용자 탈퇴 시 발송 대상 삭제
-- `device_id`: ON DELETE CASCADE - 디바이스 삭제 시 발송 대상 삭제
-
-### CASCADE 영향 범위 (발송 대상 삭제 시)
-
-- **NOTIFICATION_DELIVERY_ATTEMPT** → CASCADE 삭제 (해당 대상의 모든 전송 시도 이력)
-- **USER_NOTIFICATION** → CASCADE 삭제 (해당 알림의 모든 사용자별 이력)
-
-## 테이블 정의
-
-| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 발송 대상 인조 식별자 | noti_target_id | BIGINT | NOTIFICATION_TARGET | Y | - | Y | - | AUTO_INCREMENT |
-| 알림 식별자 | noti_id | BIGINT | NOTIFICATION | Y | - | - | Y |  |
-| 계정 식별자 | account_id | BIGINT | USER_ACCOUNT | Y | - | - | Y |  |
-| 디바이스 식별자 | device_id | BIGINT | USER_DEVICE | Y | - | - | Y |  |
-| 제공자 코드 | noti_target_provider_cd | VARCHAR(20) | NOTIFICATION_TARGET | Y | - | - | - |  |
-| 상태 코드 | noti_target_status_cd | VARCHAR(20) | NOTIFICATION_TARGET | Y | 'PENDING' | - | - |  |
-| 중복 방지 키 | noti_target_dedupe_key | VARCHAR(200) | NOTIFICATION_TARGET | Y | - | - | - | UNIQUE |
-| 큐 등록 일시 | noti_target_queued_at | TIMESTAMP | NOTIFICATION_TARGET | Y | CURRENT_TIMESTAMP | - | - |  |
-| 발송 완료 일시 | noti_target_sent_at | TIMESTAMP | NOTIFICATION_TARGET | N | NULL | - | - |  |
-| 생성일시 | created_at | TIMESTAMP | NOTIFICATION_TARGET | Y | CURRENT_TIMESTAMP | - | - |  |
-
-## 컬럼 설명
-
-| 항목 | 설명 |
-| --- | --- |
-| noti_target_id | 발송 대상을 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. NOTIFICATION_DELIVERY_ATTEMPT 테이블에서 외래 키로 참조하여 발송 시도 이력을 연결합니다. |
-| noti_id | 발송할 알림의 ID입니다. NOTIFICATION 테이블을 참조하는 외래 키(FK)로 알림 삭제 시 발송 대상도 함께 삭제가 필요합니다. NOT NULL로 모든 발송 대상이 알림을 참조하도록 강제하며 팬아웃 시 1개 알림에 N개 TARGET이 생성됩니다. |
-| account_id | 알림을 받을 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)로 사용자 탈퇴 시 발송 대상도 함께 삭제가 필요합니다. NOT NULL로 모든 발송 대상이 사용자를 가지도록 강제하며 dedupe_key 생성 및 수신 설정 확인에 사용됩니다. |
-| device_id | 실제 푸시를 받을 디바이스의 ID입니다. USER_DEVICE 테이블을 참조하는 외래 키(FK)로 디바이스 삭제 시 발송 대상도 함께 삭제가 필요합니다. NOT NULL로 모든 발송 대상이 디바이스를 가지도록 강제하며 디바이스의 push_token으로 실제 푸시를 전송합니다. 한 사용자가 여러 디바이스를 가진 경우 디바이스 수만큼 TARGET이 생성됩니다. |
-| noti_target_provider_cd | **푸시 서비스 제공자 코드**입니다. 가능한 값: "APNS" (Apple Push Notification service, iOS), "FCM" (Firebase Cloud Messaging, Android/Web). 디바이스 플랫폼에 따라 자동 결정되며 NOT NULL로 모든 발송 대상이 제공자 정보를 가지도록 강제합니다. 제공자별로 다른 API 엔드포인트, 인증 방식, 페이로드 형식을 사용합니다. |
-| noti_target_status_cd | **발송 상태 코드**입니다. 가능한 값: "PENDING" (대기), "RUNNING" (처리 중), "SENT" (발송 완료), "FAILED" (실패), "SKIPPED" (건너뜀). 기본값은 PENDING이며 워커가 이 상태를 기준으로 처리할 TARGET을 조회합니다. NOT NULL로 모든 발송 대상이 상태를 가지도록 강제하며 Application에서 Enum으로 관리할 수 있습니다. SKIPPED는 수신 거부, 비활성 토큰 등으로 발송하지 않은 경우입니다. |
-| noti_target_dedupe_key | **중복 발송 방지 키**입니다. UNIQUE 제약으로 같은 키의 TARGET이 여러 번 생성되는 것을 방지합니다. 형식: "NOTICE:{notice_id}:{account_id}", "REVISIT:D3:{yyyyMMdd}:{account_id}". 최대 200자까지 가능하며 NOT NULL로 모든 발송 대상이 키를 가지도록 강제합니다. 팬아웃 중복 실행, 재시도 등으로 같은 TARGET이 생성되어도 DB가 차단하여 멱등성을 보장합니다. |
-| noti_target_queued_at | **큐에 등록된 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 워커가 이 시각을 기준으로 오래된 순서대로 처리하며 발송 지연 시간 계산의 시작 시점입니다. NOT NULL로 모든 발송 대상이 큐 등록 시각을 가지도록 강제합니다. |
-| noti_target_sent_at | **실제 발송 완료 일시**입니다. APNs/FCM 응답을 받아 status_cd가 SENT로 변경될 때 현재 시각으로 설정됩니다. NULL인 경우 아직 발송되지 않은 상태를 의미하며 발송 지연 시간(noti_target_sent_at - noti_target_queued_at) 계산, SLA 모니터링 등에 활용됩니다. |
-| created_at | **발송 대상 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 팬아웃 시점을 기록하며 캠페인 실행부터 팬아웃까지 소요 시간 분석 등에 활용됩니다. NOT NULL로 모든 발송 대상이 생성 시각을 가지도록 강제합니다. |
-
-## 인덱스
-
-| 항목 | 설명 |
-| --- | --- |
-| PRIMARY KEY (noti_target_target_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. NOTIFICATION_DELIVERY_ATTEMPT에서 외래 키로 참조 시 빠른 조인을 보장합니다. |
-| UNIQUE KEY uk_dedupe_key (noti_target_dedupe_key) | **중복 발송 방지를 위한 유니크 인덱스**입니다. 팬아웃 중복 실행, 재시도 등으로 같은 TARGET 생성을 시도해도 DB가 자동으로 차단합니다. 멱등성을 보장하는 핵심 제약이며 "이 사용자에게 이 알림은 1회만" 정책을 구현합니다. |
-| idx_status_queued (noti_target_status_cd, noti_target_queued_at) | **워커가 처리할 작업 조회 전용 복합 인덱스**입니다. 가장 핵심적이고 빈번한 쿼리 패턴인 "PENDING 상태인 발송 대기 작업"을 최적화합니다. WHERE status_cd='PENDING' AND queued_at <= NOW() ORDER BY queued_at ASC 형태의 쿼리에서 두 컬럼 모두 인덱스를 활용하여 워커가 오래된 작업부터 빠르게 가져갈 수 있습니다. DB를 큐로 사용하는 패턴의 핵심 인덱스입니다. |
-| idx_noti (noti_id) | 알림별 발송 대상 조회를 최적화합니다. 특정 알림의 모든 발송 대상 목록 조회, 알림별 발송 통계(총 대상 수, 성공/실패 수) 등에 사용되며 외래 키 인덱스로도 기능합니다. |
-| idx_account (account_id) | 사용자별 발송 대상 조회를 최적화합니다. 특정 사용자에게 발송된 알림 이력 조회, 사용자별 수신 통계 등에 사용되며 외래 키 인덱스로도 기능합니다. |
-| idx_device (device_id) | 디바이스별 발송 대상 조회를 최적화합니다. 특정 디바이스로 발송된 알림 이력 추적, 디바이스별 수신 통계 등에 사용되며 외래 키 인덱스로도 기능합니다. |
-| idx_provider (noti_target_provider_cd) | 제공자별 발송 대상 조회를 최적화합니다. APNs/FCM별 발송 통계, 제공자별 성공률 분석 등에 사용됩니다. |
-| idx_sent (noti_target_sent_at) | 발송 완료 시각 기준 조회를 최적화합니다. 최근 발송 이력 조회, 발송 지연 통계, SLA 모니터링 등에 사용됩니다. NULL 값도 인덱스에 포함되어 미발송 TARGET 필터링에도 활용됩니다. |
-
-# NOTIFICATION_DELIVERY_ATTEMPT 테이블
-
-- 푸시 알림 전송 시도 및 재시도 이력을 관리하는 관측성(Observability) 테이블
-- 전송 성공/실패 원인, 지연 시간, 재시도 횟수 등을 기록하여 운영 품질 향상
-
-## 설계 배경 및 핵심 결정 사항
-
-### 관측성의 중요성
-
-- **"왜 실패했는지"를 기록**하여 운영 품질을 높입니다.
-- 추적 가능한 정보:
-    - 전송 시도 횟수
-    - 각 시도별 결과 (성공/재시도 가능/영구 실패)
-    - APNs/FCM 에러 코드 및 메시지
-    - 응답 지연 시간 (latency)
-    - 시도 시각
-- 활용:
-    - 실패 원인 분석 및 개선
-    - 푸시 서비스 품질 모니터링
-    - SLA 준수 여부 확인
-    - 디바이스 토큰 품질 관리
-
-### 발송 대상과의 관계
-
-- `noti_target_id`를 통해 NOTIFICATION_TARGET과 N:1 관계를 형성합니다.
-- 한 발송 대상(TARGET)에 여러 전송 시도(ATTEMPT)가 발생할 수 있습니다:
-    - 1차 시도: 네트워크 타임아웃 → RETRYABLE
-    - 2차 시도: 일시적 에러 → RETRYABLE
-    - 3차 시도: 성공 → SUCCESS
-- ON DELETE CASCADE로 TARGET 삭제 시 시도 이력도 함께 삭제
-
-### 시도 번호 관리
-
-- `noti_devilery_attempt_no`는 재시도 횟수를 나타냅니다 (1, 2, 3, ...).
-- **UNIQUE (target_id, attempt_no)** 제약으로 중복 기록 방지
-- 시도 번호는 1부터 시작하며 순차 증가:
-    - attempt_no=1: 첫 번째 시도
-    - attempt_no=2: 첫 번째 재시도
-    - attempt_no=3: 두 번째 재시도
-- 최대 재시도 횟수는 Application에서 제한 (예: 3회)
-
-### 결과 코드 분류
-
-- `noti_devilery_result_cd`로 전송 시도 결과를 분류합니다:
-    - **SUCCESS**: 성공 (APNs/FCM 응답 200 OK)
-    - **RETRYABLE**: 재시도 가능한 실패 (네트워크 타임아웃, 503 Service Unavailable)
-    - **PERMANENT**: 영구 실패 (Invalid Token, Unregistered, 400 Bad Request)
-- 결과별 처리 전략:
-
-```
-SUCCESS → TARGET.status_cd = 'SENT', 재시도 종료
-RETRYABLE → 재시도 큐에 재등록 (exponential backoff)
-PERMANENT → TARGET.status_cd = 'FAILED', 재시도 중단
-            → USER_DEVICE.is_active = FALSE (토큰 무효화)
-```
-
-### 제공자 에러 코드 저장
-
-- `provider_error_cd`: APNs/FCM이 반환한 에러 코드
-- `provider_error_msg`: 에러 메시지 상세 내용
-- APNs 에러 예시:
-    - `BadDeviceToken`: 잘못된 디바이스 토큰
-    - `Unregistered`: 토큰 등록 해제됨 (앱 삭제)
-    - `DeviceTokenNotForTopic`: 토큰과 인증서 불일치
-- FCM 에러 예시:
-    - `InvalidRegistration`: 잘못된 등록 토큰
-    - `NotRegistered`: 토큰 만료/삭제
-    - `MismatchSenderId`: 발신자 ID 불일치
-
-### 응답 지연 시간 측정
-
-- `noti_devilery_latency_ms`는 APNs/FCM 요청부터 응답까지 소요 시간을 밀리초 단위로 저장합니다.
-- 활용:
-    - P50, P95, P99 지연 시간 통계
-    - 제공자별 성능 비교 (APNs vs FCM)
-    - 네트워크 품질 모니터링
-    - SLA 준수 확인 (예: 95%는 1초 이내)
-
-### 재시도 전략
-
-- **Exponential Backoff**: 재시도 간격을 지수적으로 증가
-    - Application 레벨에서 구현
-- 메시지 큐 재시도 정책 활용 (Kafka, SQS 등)
-
-### 고트래픽 환경 고려
-
-- **ATTEMPT 로그는 급격히 증가**할 수 있습니다:
-    - TARGET 10만 건 × 평균 1.5회 시도 = 15만 ATTEMPT 레코드
-- 데이터 관리 전략:
-    - **파티셔닝**: attempted_at 기준 월별 파티션
-    - **TTL**: 3개월 이상 된 레코드 자동 삭제
-    - **아카이빙**: 오래된 데이터는 S3/Glacier로 이동
-- Hot/Warm/Cold 데이터 분리:
-    - Hot (최근 7일): DB 보관, 빠른 조회
-    - Warm (7일~3개월): DB 보관, 압축
-    - Cold (3개월 이상): S3 아카이빙, 필요 시 복원
-
-### 타임스탬프 관리
-
-- `noti_devilery_attempted_at`: 전송 시도 시각
-
-### CASCADE 삭제 정책
-
-- `target_id`: ON DELETE CASCADE - 발송 대상 삭제 시 전송 시도 이력도 삭제
-
-## 테이블 정의
-
-| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 전송 시도 인조 식별자 | noti_devilery_attempt_id | BIGINT | NOTIFICATION_DELIVERY_ATTEMPT | Y | - | Y | - | AUTO_INCREMENT |
-| 발송 대상 식별자 | noti_devilery_target_id | BIGINT | NOTIFICATION_TARGET | Y | - | - | Y |  |
-| 시도 번호 | noti_devilery_attempt_no | INT | NOTIFICATION_DELIVERY_ATTEMPT | Y | - | - | - |  |
-| 결과 코드 | noti_devilery_result_cd | VARCHAR(20) | NOTIFICATION_DELIVERY_ATTEMPT | Y | - | - | - |  |
-| 제공자 에러 코드 | noti_devilery_provider_error_cd | VARCHAR(50) | NOTIFICATION_DELIVERY_ATTEMPT | N | NULL | - | - |  |
-| 제공자 에러 메시지 | noti_devilery_provider_error_msg | VARCHAR(500) | NOTIFICATION_DELIVERY_ATTEMPT | N | NULL | - | - |  |
-| 응답 지연 시간 | noti_devilery_latency_ms | INT | NOTIFICATION_DELIVERY_ATTEMPT | N | NULL | - | - |  |
-| 시도 일시 | noti_devilery_attempted_at | TIMESTAMP | NOTIFICATION_DELIVERY_ATTEMPT | Y | CURRENT_TIMESTAMP | - | - |  |
-
-## 컬럼 설명
-
-| 항목 | 설명 |
-| --- | --- |
-| noti_devilery_attempt_id | 전송 시도를 식별하는 고유 번호입니다. BIGINT 타입으로 자동 증가하며 기본 키(PK)입니다. |
-| noti_devilery_target_id | 이 시도가 속한 발송 대상의 ID입니다. NOTIFICATION_TARGET 테이블을 참조하는 외래 키(FK)로, ON DELETE CASCADE 설정으로 발송 대상 삭제 시 시도 이력도 함께 삭제가 필요합니다. NOT NULL로 모든 시도가 발송 대상을 참조하도록 강제하며 noti_devilery_attempt_no와 함께 UNIQUE 제약을 구성합니다. |
-| noti_devilery_attempt_no | **재시도 횟수**입니다. INT 타입으로 1부터 시작하여 순차 증가합니다. 1은 첫 번째 시도, 2는 첫 번째 재시도, 3은 두 번째 재시도를 의미합니다. NOT NULL로 모든 시도가 번호를 가지도록 강제하며 UNIQUE (noti_devilery_target_id, noti_devilery_attempt_no) 제약으로 같은 대상의 같은 번호가 중복 기록되는 것을 방지합니다. 최대 재시도 횟수는 Application에서 제한합니다 (예: 3회). |
-| noti_devilery_result_cd | **전송 시도 결과 코드**입니다. 가능한 값: "SUCCESS" (성공, 재시도 종료), "RETRYABLE" (재시도 가능, 일시적 실패), "PERMANENT" (영구 실패, 재시도 중단). NOT NULL로 모든 시도가 결과를 가지도록 강제하며 Application에서 Enum으로 관리할 수 있습니다. SUCCESS는 TARGET.noti_target_status_cd를 SENT로 변경하고, PERMANENT는 FAILED로 변경하며 재시도를 중단합니다. |
-| noti_devilery_provider_error_cd | **APNs/FCM이 반환한 에러 코드**입니다. 예: "BadDeviceToken", "Unregistered", "NotRegistered", "DeviceTokenNotForTopic". 최대 50자까지 가능하며 NULL 허용으로 성공 시에는 비어 있습니다. 에러 코드 기반으로 토큰 비활성화, 재시도 정책 결정 등 자동 처리가 가능합니다. |
-| noti_devilery_provider_error_msg | **에러 메시지 상세 내용**입니다. 제공자가 반환한 에러 메시지를 그대로 저장하며 최대 500자까지 가능합니다. NULL 허용으로 성공 시에는 비어 있습니다. 운영자가 실패 원인을 파악하는 데 활용되며 로그 분석 및 트러블슈팅에 사용됩니다. |
-| noti_devilery_latency_ms | **응답 지연 시간 (밀리초)**입니다. APNs/FCM 요청 전송부터 응답 수신까지 소요된 시간을 밀리초 단위로 저장합니다. NULL 허용으로 측정 실패 시 비어 있을 수 있습니다. P50, P95, P99 지연 시간 통계, 제공자별 성능 비교, SLA 모니터링 등에 활용됩니다. |
-| noti_devilery_attempted_at | **전송 시도 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 각 시도가 언제 발생했는지 기록하며 재시도 간격 계산, 시간대별 실패 패턴 분석 등에 활용됩니다. NOT NULL로 모든 시도가 시도 시각을 가지도록 강제합니다. |
-
-## 인덱스
-
-| 항목 | 설명 |
-| --- | --- |
-| PRIMARY KEY (noti_devilery_attempt_id) | 기본 키로 클러스터드 인덱스입니다. AUTO_INCREMENT와 함께 사용되어 순차적 삽입 성능을 최적화합니다. |
-| UNIQUE KEY uk_target_attempt (noti_devilery_target_id, noti_devilery_attempt_no) | **같은 발송 대상의 같은 시도 번호 중복 방지**를 위한 복합 유니크 인덱스입니다. 재시도 로직에서 동일한 attempt_no가 중복 생성되는 것을 방지하며 특정 대상의 시도 이력을 attempt_no 순으로 빠르게 조회할 수 있습니다. WHERE target_id=? ORDER BY attempt_no ASC 쿼리를 최적화합니다. |
-| idx_result (noti_devilery_result_cd) | 결과 코드별 조회를 최적화합니다. 성공률 통계 (SUCCESS vs FAILED), 재시도 필요 건 조회 (RETRYABLE), 영구 실패 분석 (PERMANENT) 등에 사용됩니다. |
-| idx_attempted (noti_devilery_attempted_at) | 시도 시각 기준 조회를 최적화합니다. 최근 시도 이력 조회, 특정 기간 통계, 시간대별 실패 패턴 분석 등에 사용됩니다. 파티셔닝 키로도 활용 가능합니다 (월별 파티션). |
-| idx_error_cd (noti_devilery_provider_error_cd) | 에러 코드별 조회를 최적화합니다. 특정 에러의 발생 빈도 분석, 에러 유형별 통계 등에 사용됩니다. 예: "Unregistered" 에러가 얼마나 자주 발생하는지 분석. |
-| idx_latency (noti_devilery_latency_ms) | 지연 시간 기준 조회를 최적화합니다. 느린 응답 시간 조회, P95/P99 계산, 성능 임계값 초과 건 분석 등에 사용됩니다. NULL 값도 인덱스에 포함되어 측정 실패 건 필터링에도 활용됩니다. |
 
 # USER_NOTIFICATION 테이블
 
@@ -2995,3 +2405,134 @@ PERMANENT → TARGET.status_cd = 'FAILED', 재시도 중단
 | idx_account_read (account_id, is_read, created_at) | **사용자별 알림 조회 전용 복합 인덱스**입니다. 가장 빈번한 쿼리 패턴인 "특정 사용자의 안읽은 알림을 최신순으로 조회"를 최적화합니다. WHERE account_id=? AND is_read=FALSE ORDER BY created_at DESC 형태의 쿼리에서 세 컬럼 모두 인덱스를 활용합니다. 알림 센터 메인 화면 로딩 성능을 극대화합니다. |
 | idx_noti (noti_id) | 알림별 사용자 이력 조회를 최적화합니다. 특정 알림이 몇 명에게 발송되었는지 몇 명이 읽었는지 통계를 계산할 때 사용되며 외래 키 인덱스로도 기능합니다. |
 | idx_created (created_at) | 생성 시각 기준 조회를 최적화합니다. TTL 배치 작업에서 오래된 알림을 삭제할 때 사용됩니다. 예: WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY) AND is_read=FALSE. |
+
+# NOTIFICATION_JOB 테이블
+
+알림 발송 작업을 관리하고 중복 발송 방지 및 재시도 제어를 담당하는 간소화된 테이블로, 멱등성을 보장하고 발송 통계를 추적
+
+## 설계 배경 및 핵심 결정 사항
+
+### 발송 작업 테이블의 필요성
+
+- **중복 발송 방지**: 동일한 알림이 여러 번 발송되는 것을 DB 레벨에서 차단
+- **재시도 제어**: 웹 푸시 발송 실패 시 자동 재시도 (최대 3회)
+- **멱등성 보장**: 동일 작업이 중복 실행되지 않도록 보장
+- **발송 통계**: 성공/실패율, 재시도 횟수 등 추적
+- **디버깅 지원**: 실패 원인 추적 및 문제 해결
+
+### 간소화 설계: 작업 제어에만 집중
+
+**역할 한정**
+
+- 발송 작업 테이블은 "누구에게 언제 발송했는가"만 관리
+- 알림 내용(제목, 본문 등) → USER_NOTIFICATION에 저장
+- 참조 정보(공지 ID, 답변 ID 등) → USER_NOTIFICATION에 저장
+
+**USER_NOTIFICATION과의 1:1 관계**
+
+```smalltalk
+NOTIFICATION_JOB (1) ←→ (1) USER_NOTIFICATION
+  - 발송 제어                     - 알림 내용
+  - 재시도 관리                   - 참조 정보
+  - 상태 추적                     - 사용자 읽음 상태
+  - noti_job_user_noti_id (FK)   - user_noti_id (PK)
+```
+
+### 유니크 키 설계: (account_id, noti_job_user_noti_id)
+
+- **중복 방지 기준**: 같은 사용자에게 같은 인앱 알림은 한 번만 발송
+- `noti_job_user_noti_id`로 USER_NOTIFICATION과 1:1 연결
+- 예시:
+
+```sql
+    -- 인앱 알림 생성
+    INSERT INTO USER_NOTIFICATION (...) VALUES (...);  -- user_noti_id = 100
+    
+    -- 발송 작업 생성
+    INSERT INTO NOTIFICATION_JOB (account_id, noti_job_user_noti_id)
+    VALUES (1, 100);
+    
+    -- 동일 작업 재등록 시도 → UNIQUE 위반 → 중복 방지`
+```
+
+### 작업 상태 관리
+
+- `noti_job_status`: 4가지 상태
+    - **PENDING**: 발송 대기 중 (초기 상태)
+    - **PROCESSING**: 발송 진행 중 (워커가 처리 시작)
+    - **SUCCESS**: 발송 성공 (웹 푸시 발송 완료)
+    - **FAILED**: 최종 실패 (최대 재시도 횟수 초과)
+- 상태 전이:
+
+```
+    PENDING → PROCESSING → SUCCESS
+                         ↓
+                       FAILED (retry_count >= max_retry)
+                         ↓
+                       PENDING (재시도)
+```
+
+### 재시도 정책
+
+- `noti_job_retry_count`: 현재까지 재시도한 횟수 (0부터 시작)
+- `noti_job_max_retry`: 최대 재시도 횟수 (기본값 3)
+- 재시도 간격: Exponential Backoff (1분 → 5분 → 15분)
+
+### 타임스탬프 관리
+
+- `created_at`: 작업 생성 시각 (알림 발행 시점)
+- `updated_at`: 마지막 상태 변경 시각 (재시도 시 갱신)
+- `noti_job_processed_at`: 최종 처리 완료 시각 (SUCCESS/FAILED)
+- 통계 계산:
+    - 평균 처리 시간: `processed_at - created_at`
+    - 재시도 소요 시간: `processed_at - created_at` (재시도 포함)
+
+### CASCADE 삭제 정책
+
+- `account_id`: ON DELETE CASCADE - 사용자 삭제 시 발송 작업도 삭제
+- `noti_job_user_noti_id`: ON DELETE CASCADE - 인앱 알림 삭제 시 발송 작업도 삭제
+
+### CASCADE 영향 범위 (발송 작업 삭제 시)
+
+- 없음 (NOTIFICATION_JOB은 말단 테이블)
+
+## 테이블 정의
+
+| 컬럼명 | 컬럼ID | 타입 및 길이 | Domain | Not Null | Default | PK | FK | 제약 조건 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 작업 식별자 | noti_job_id | BIGINT | NOTIFICATION_JOB | Y | AUTO_INCREMENT | Y | - |  |
+| 계정 식별자 | account_id | BIGINT | USER_ACCOUNT | Y | - | - | Y | ON DELETE CASCADE |
+| 사용자 알림 식별자 | noti_job_user_noti_id | BIGINT | USER_NOTIFICATION | Y | - | - | Y | ON DELETE CASCADE |
+| 작업 상태 | noti_job_status | VARCHAR(20) | NOTIFICATION_JOB | Y | 'PENDING' | - | - |  |
+| 재시도 횟수 | noti_job_retry_count | INT | NOTIFICATION_JOB | Y | 0 | - | - |  |
+| 최대 재시도 횟수 | noti_job_max_retry | INT | NOTIFICATION_JOB | Y | 3 | - | - |  |
+| 오류 메시지 | noti_job_error_message | TEXT | NOTIFICATION_JOB | N | NULL | - | - |  |
+| 처리 완료 일시 | noti_job_processed_at | TIMESTAMP | NOTIFICATION_JOB | N | NULL | - | - |  |
+| 생성일시 | created_at | TIMESTAMP | NOTIFICATION_JOB | Y | CURRENT_TIMESTAMP | - | - |  |
+| 수정일시 | updated_at | TIMESTAMP | NOTIFICATION_JOB | Y | CURRENT_TIMESTAMP | - | - | ON UPDATE CURRENT_TIMESTAMP |
+
+## 컬럼 설명
+
+| 항목 | 설명 |
+| --- | --- |
+| noti_job_id | 발송 작업을 식별하는 **고유 ID**입니다. BIGINT AUTO_INCREMENT로 순차적으로 생성되며 기본 키(PK)입니다. API 응답이나 로그 추적에 사용됩니다. |
+| account_id | 알림을 받을 사용자의 ID입니다. USER_ACCOUNT 테이블을 참조하는 외래 키(FK)로 ON DELETE CASCADE 설정으로 사용자 탈퇴 시 발송 작업도 함께 삭제됩니다. NOT NULL로 모든 작업이 사용자를 가지도록 강제하며 중복 방지 유니크 키의 구성 요소입니다. |
+| user_noti_id | **USER_NOTIFICATION과 1:1 연결**하는 외래 키입니다. 발송할 인앱 알림의 ID를 참조하며, 알림 내용(제목, 본문, 참조 정보 등)은 USER_NOTIFICATION 테이블에서 조회합니다. ON DELETE CASCADE로 인앱 알림 삭제 시 발송 작업도 함께 삭제되며 중복 방지 유니크 키의 구성 요소입니다. NOT NULL로 모든 작업이 인앱 알림을 참조하도록 강제합니다. |
+| noti_job_status | **작업 상태**를 나타냅니다. 'PENDING'(대기, 기본값), 'PROCESSING'(처리 중), 'SUCCESS'(성공), 'FAILED'(최종 실패) 중 하나입니다. 상태 전이는 PENDING → PROCESSING → SUCCESS/FAILED 순서로 진행되며, 재시도 시 FAILED → PENDING으로 복귀할 수 있습니다. 배치 작업에서 PENDING 상태 작업을 조회하여 재시도 처리합니다. |
+| noti_job_retry_count | **현재까지 재시도한 횟수**입니다. 기본값 0에서 시작하며 발송 실패 시마다 1씩 증가합니다. max_retry와 비교하여 재시도 가능 여부를 판단하며 retry_count < max_retry이면 재시도, 그렇지 않으면 최종 FAILED 처리합니다. |
+| noti_job_max_retry | **최대 재시도 횟수**입니다. 기본값 3으로 총 4번(최초 1회 + 재시도 3회) 발송을 시도합니다. retry_count가 이 값에 도달하면 상태를 FAILED로 전환하고 더 이상 재시도하지 않습니다. 알림 유형에 따라 다른 값을 설정할 수 있습니다. |
+| noti_job_error_message | **발송 실패 시 에러 메시지**입니다. TEXT 타입으로 Exception 메시지나 스택 트레이스를 저장합니다. NULL 허용으로 성공 시에는 비어있으며 실패 시 디버깅 및 모니터링에 활용됩니다. 재시도 시마다 최신 에러 메시지로 덮어쓰기됩니다. |
+| noti_job_processed_at | **작업이 최종 처리된 시각**입니다. SUCCESS 또는 FAILED 상태가 된 시각을 저장합니다. NULL 허용으로 PENDING/PROCESSING 상태에서는 NULL입니다. 처리 시간 통계(`processed_at - created_at`) 계산에 사용되며 일일/주간/월간 발송 성공률 집계의 기준이 됩니다. |
+| created_at | **작업 생성 일시**입니다. 기본값으로 현재 시각(CURRENT_TIMESTAMP)이 자동 설정됩니다. 알림 발행 시점을 추적하며 재시도 대기 시간 계산의 기준점으로도 사용됩니다. NOT NULL로 모든 작업이 생성 시각을 가지도록 강제합니다. |
+| updated_at | **작업 마지막 수정 일시**입니다. 기본값은 CURRENT_TIMESTAMP이며 ON UPDATE CURRENT_TIMESTAMP 설정으로 상태 변경, 재시도 횟수 증가 등 작업 정보가 변경될 때마다 자동으로 현재 시각으로 갱신됩니다. 재시도 간격 계산(Exponential Backoff)의 기준점으로 사용됩니다. |
+
+## 인덱스
+
+| 항목 | 설명 |
+| --- | --- |
+| PRIMARY KEY (noti_job_id) | 기본 키로 작업을 고유하게 식별합니다. AUTO_INCREMENT로 순차 증가하므로 클러스터드 인덱스 효율이 높으며, 작업 ID 기반 단건 조회에 최적화됩니다. |
+| UNIQUE KEY uk_job (account_id, user_noti_id) | **중복 발송 방지 전용 유니크 제약**입니다. 같은 사용자에게 같은 인앱 알림이 중복 발송되는 것을 DB 레벨에서 차단합니다. INSERT 시 DUPLICATE KEY 에러를 발생시키거나 ON DUPLICATE KEY UPDATE로 재시도 처리할 수 있습니다. |
+| idx_status_created (noti_job_status, created_at) | **재시도 큐 조회 전용 복합 인덱스**입니다. WHERE status='PENDING' ORDER BY created_at 형태의 쿼리를 최적화하여 배치 작업에서 대기 중인 작업을 빠르게 조회합니다. 재시도 간격 계산 시 created_at 기준 정렬에도 활용됩니다. |
+| idx_account (account_id) | **사용자별 작업 조회 전용 인덱스**입니다. 특정 사용자의 발송 이력, 실패 작업 목록 등을 조회할 때 사용됩니다. 외래 키 인덱스로도 기능하며 CASCADE 삭제 시 성능을 최적화합니다. |
+| idx_user_noti (noti_job_user_noti_id) | **인앱 알림 기반 작업 조회 전용 인덱스**입니다. 특정 인앱 알림의 발송 상태를 확인하거나 외래 키 제약 및 CASCADE 삭제 성능을 최적화합니다. |
+| idx_processed (noti_job_processed_at) | **통계 집계 전용 인덱스**입니다. 일일/주간/월간 발송 성공률, 평균 처리 시간 등 시계열 통계를 계산할 때 사용됩니다. WHERE processed_at BETWEEN ? AND ? 형태의 범위 쿼리를 최적화합니다. |
