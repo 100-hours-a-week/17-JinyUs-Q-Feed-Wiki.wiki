@@ -596,7 +596,7 @@ flowchart TD
 
 ### **11.2 CD 연계 방향**
 
-CD 파이프라인 문서 참조. CI는 아티팩트 생성까지만 책임.
+[CD 파이프라인 문서](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BCL%5D-3%EB%8B%A8%EA%B3%84:-CD(%EC%A7%80%EC%86%8D%EC%A0%81-%EB%B0%B0%ED%8F%AC)-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95) 참조. CI는 아티팩트 생성까지만 책임.
 
 ---
 
@@ -612,7 +612,6 @@ CD 파이프라인 문서 참조. CI는 아티팩트 생성까지만 책임.
 
 </details>
 
----
 
 <details>
 <summary><strong>부록 B. 정적 분석 도구 선정</strong></summary>
@@ -687,7 +686,6 @@ select = ["E", "F", "S"]  # S = Security (Bandit 규칙)
 > 타입 검사는 Ruff 범위 외: 필요 시 mypy 별도 도입 검토
 </details>
 
----
 
 <details>
 <summary><strong>부록 C. 보안 도구 선정</strong></summary>
