@@ -1,7 +1,7 @@
 # ERD Cloud Link
  - [ERD Cloud Link](https://www.erdcloud.com/d/bXiZqs7FNFkdGngFD)
 ## ERD Image
-![image](https://github.com/user-attachments/assets/7982f3cf-8b76-404e-8f01-7b3c57416aa8)
+![image](https://github.com/user-attachments/assets/6d05ee49-1a37-4337-ace5-acd399310b9b")
 
 - Identifier(ID)
     - BIGINT
