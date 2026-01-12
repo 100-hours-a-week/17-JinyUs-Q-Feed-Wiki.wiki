@@ -761,7 +761,8 @@ GitHub Actions 워크플로우 대시보드에서 실시간 모니터링:
 - `feature` 브랜치에서 작업 후, `main`에 PR을 보내면 **CI**가 실행됩니다.
 - `ref` 수정 없이, 코드 품질 검사 및 빌드를 진행하고, 아티팩트만 저장합니다.
 
-### Frontend CI
+<details>
+<summary>Frontend CI</summary>
 
 ```yaml
 name: Frontend CI
@@ -811,8 +812,10 @@ jobs:
             name: fe-${{ github.sha }}
             path: fe-${{ github.sha }}.tar.gz
 ```
+</details>
 
-### Backend CI
+<details>
+<summary>Backend CI</summary>
 
 ```yaml
 name: Backend CI
@@ -876,8 +879,10 @@ jobs:
             name: be-${{ github.sha }}
             path: be-${{ github.sha }}.tar.gz
 ```
+</details>
 
-### AI CI
+<details>
+<summary>AI CI</summary>
 
 ```yaml
 name: AI Server CI
@@ -941,13 +946,16 @@ jobs:
             name: ai-${{ github.sha }}
             path: ai-${{ github.sha }}.tar.gz
 ```
+</details>
 
 ### 11.2 **통합 CI 워크플로우 (수동 실행)**
 
 **목표:**
 
 - **통합 CI**는 **수동으로** 실행됩니다. 최신 **서비스 버전**을 가져와서 연동 테스트만 진행합니다.
-- 워크플로우
+
+<details>
+<summary>통합 CI 워크플로우</summary>
     
     ```yaml
     name: Integration CI
@@ -990,7 +998,7 @@ jobs:
               echo "3. Verify that all services are up and responsive"
     
     ```
-    
+</details>
 
 ### 11.3. **통합 CI/CD 워크플로우 (배포 포함)**
 
@@ -998,7 +1006,9 @@ jobs:
 
 - `v*` 태그 push 시 **통합 CI+CD**가 실행되어 **빌드, 번들 생성, EC2 배포**까지 자동화됩니다.
 - 배포는 반드시 **tag push**를 통해서만 이루어집니다.
-- 워크플로우
+
+<details>
+<summary>통합 CI/CD 워크플로우</summary>
     
     ```yaml
     name: CI + CD (Release Deploy)
@@ -1115,7 +1125,7 @@ jobs:
               ssh -o StrictHostKeyChecking=no ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} "sudo /srv/qfeed/bin/deploy.sh deploy ${{ needs.build-deploy.outputs.release_id }}"
     
     ```
-    
+</details>
 
 ### 11.4 배포 스크립트
 
@@ -1133,9 +1143,11 @@ jobs:
         - 프로세스 종료(stop)
         - 새 버전 실행(current 스위치 + start)
         - 헬스체크(실패 시 자동 롤백)
-    - 스크립트
+    <details>
+    <summary>스크립트</summary>
         
         ```bash
+
         set -euo pipefail
         
         # 애플리케이션 디렉토리 설정
@@ -1304,7 +1316,8 @@ jobs:
         esac
         
         ```
-        
+    </details>
+
 
 ---
 
