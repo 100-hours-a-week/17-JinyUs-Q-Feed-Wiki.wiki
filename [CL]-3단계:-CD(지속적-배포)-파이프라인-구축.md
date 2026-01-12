@@ -956,48 +956,48 @@ jobs:
 
 <details>
 <summary>통합 CI 워크플로우</summary>
-    
-    ```yaml
-    name: Integration CI
-    
-    on:
-      workflow_dispatch:  # 수동 실행을 위한 트리거
-    
-    jobs:
-      integration:
-        runs-on: ubuntu-latest  # 우분투 최신 버전에서 실행
-    
-        steps:
-          # 1. 저장소 체크아웃 (통합 레포지토리)
-          - uses: actions/checkout@v4
-    
-          # 2. 각 서비스의 최신 아티팩트 다운로드 (FE, BE, AI)
-          - name: Download FE Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: fe-latest
-              path: frontend
-    
-          - name: Download BE Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: be-latest
-              path: backend
-    
-          - name: Download AI Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: ai-latest
-              path: ai
-    
-          # 3. 통합 테스트 (연동 테스트)
-          - name: Run minimal integration smoke tests
-            run: |
-              echo "1. BE -> DB connection check"
-              echo "2. BE -> AI contract check"
-              echo "3. Verify that all services are up and responsive"
-    
-    ```
+
+```yaml
+name: Integration CI
+
+on:
+  workflow_dispatch: # 수동 실행을 위한 트리거
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest # 우분투 최신 버전에서 실행
+
+    steps:
+      # 1. 저장소 체크아웃 (통합 레포지토리)
+      - uses: actions/checkout@v4
+
+      # 2. 각 서비스의 최신 아티팩트 다운로드 (FE, BE, AI)
+      - name: Download FE Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fe-latest
+          path: frontend
+
+      - name: Download BE Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: be-latest
+          path: backend
+
+      - name: Download AI Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-latest
+          path: ai
+
+      # 3. 통합 테스트 (연동 테스트)
+      - name: Run minimal integration smoke tests
+        run: |
+          echo "1. BE -> DB connection check"
+          echo "2. BE -> AI contract check"
+          echo "3. Verify that all services are up and responsive"
+```
+
 </details>
 
 ### 11.3. **통합 CI/CD 워크플로우 (배포 포함)**
@@ -1009,122 +1009,122 @@ jobs:
 
 <details>
 <summary>통합 CI/CD 워크플로우</summary>
-    
-    ```yaml
-    name: CI + CD (Release Deploy)
-    
-    on:
-      push:
-        tags:
-          - "v*"  # v1.0.0, v1.1.0 등의 버전 태그가 push될 때 트리거
-    
-    jobs:
-      build-deploy:
-        runs-on: ubuntu-latest  # 최신 우분투 환경에서 실행
-    
-        steps:
-          # 1. 저장소 체크아웃 (통합 레포지토리)
-          - uses: actions/checkout@v4
-    
-          # 2. release.yml 파일을 파싱하여 서비스별 repo와 version 정보 가져오기
-          - name: Read release.yml
-            id: rel
-            run: |
-              python - <<'PY'
-              import yaml, os
-              d = yaml.safe_load(open("release.yml", "r", encoding="utf-8"))
-              def out(k, v):
-                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                  f.write(f"{k}={v}\n")
-              out("fe_repo", d["frontend"]["repository"])
-              out("fe_version",  d["frontend"]["version"])
-              out("be_repo", d["backend"]["repository"])
-              out("be_version",  d["backend"]["version"])
-              out("ai_repo", d["ai"]["repository"])
-              out("ai_version",  d["ai"]["version"])
-              PY
-    
-          # 3. 각 서비스의 아티팩트 다운로드 (release.yml 기준 버전)
-          - name: Download FE Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: fe-${{ steps.rel.outputs.fe_version }}
-              path: frontend
-    
-          - name: Download BE Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: be-${{ steps.rel.outputs.be_version }}
-              path: backend
-    
-          - name: Download AI Artifact
-            uses: actions/download-artifact@v4
-            with:
-              name: ai-${{ steps.rel.outputs.ai_version }}
-              path: ai
-    
-          # 4. 배포용 번들 생성
-          - name: Create release bundle
-            run: |
-              mkdir -p dist/bundle/frontend dist/bundle/backend dist/bundle/ai
-              
-              # FE 파일들
-              rsync -a frontend/.next dist/bundle/frontend/
-              rsync -a frontend/public dist/bundle/frontend/ || true
-              cp frontend/package.json dist/bundle/frontend/ || true
-    
-              # BE JAR 파일
-              cp backend/build/libs/*.jar dist/bundle/backend/app.jar
-    
-              # AI 파일들
-              rsync -a ai/ dist/bundle/ai/ --exclude ".venv" --exclude "__pycache__" --exclude ".git"
-    
-              # manifest.json 작성
-              cat > dist/bundle/manifest.json <<EOF
-              {
-                "release_id": "${{ github.ref }}",
-                "frontend": { "repo": "${{ steps.rel.outputs.fe_repo }}", "ref": "${{ steps.rel.outputs.fe_version }}" },
-                "backend":  { "repo": "${{ steps.rel.outputs.be_repo }}", "ref": "${{ steps.rel.outputs.be_version }}" },
-                "ai":       { "repo": "${{ steps.rel.outputs.ai_repo }}", "ref": "${{ steps.rel.outputs.ai_version }}" }
-              }
-              EOF
-    
-              # 아티팩트 번들 생성
-              tar -czf dist/release-bundle.tgz -C dist/bundle .
-    
-          # 5. 아티팩트 업로드
-          - uses: actions/upload-artifact@v4
-            with:
-              name: release-bundle
-              path: dist/release-bundle.tgz
-    
-      deploy:
-        needs: build-deploy
-        runs-on: ubuntu-latest
-        environment: production
-    
-        steps:
-          - uses: actions/download-artifact@v4
-            with:
-              name: release-bundle
-              path: ./bundle
-    
-          - name: Prepare SSH key
-            run: |
-              mkdir -p ~/.ssh
-              echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_rsa
-              chmod 600 ~/.ssh/id_rsa
-    
-          - name: Upload bundle to EC2
-            run: |
-              ssh -o StrictHostKeyChecking=no ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} "mkdir -p /srv/qfeed/incoming/${{ needs.build-deploy.outputs.release_id }}"
-              scp -o StrictHostKeyChecking=no ./bundle/release-bundle.tgz ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }}:/srv/qfeed/incoming/${{ needs.build-deploy.outputs.release_id }}/release-bundle.tgz
-    
-          - name: Deploy on EC2
-            run: |
-              ssh -o StrictHostKeyChecking=no ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} "sudo /srv/qfeed/bin/deploy.sh deploy ${{ needs.build-deploy.outputs.release_id }}"
-    
-    ```
+
+```yaml
+name: CI + CD (Release Deploy)
+
+on:
+  push:
+    tags:
+      - "v*" # v1.0.0, v1.1.0 등의 버전 태그가 push될 때 트리거
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest # 최신 우분투 환경에서 실행
+
+    steps:
+      # 1. 저장소 체크아웃 (통합 레포지토리)
+      - uses: actions/checkout@v4
+
+      # 2. release.yml 파일을 파싱하여 서비스별 repo와 version 정보 가져오기
+      - name: Read release.yml
+        id: rel
+        run: |
+          python - <<'PY'
+          import yaml, os
+          d = yaml.safe_load(open("release.yml", "r", encoding="utf-8"))
+          def out(k, v):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"{k}={v}\n")
+          out("fe_repo", d["frontend"]["repository"])
+          out("fe_version",  d["frontend"]["version"])
+          out("be_repo", d["backend"]["repository"])
+          out("be_version",  d["backend"]["version"])
+          out("ai_repo", d["ai"]["repository"])
+          out("ai_version",  d["ai"]["version"])
+          PY
+
+      # 3. 각 서비스의 아티팩트 다운로드 (release.yml 기준 버전)
+      - name: Download FE Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fe-${{ steps.rel.outputs.fe_version }}
+          path: frontend
+
+      - name: Download BE Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: be-${{ steps.rel.outputs.be_version }}
+          path: backend
+
+      - name: Download AI Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-${{ steps.rel.outputs.ai_version }}
+          path: ai
+
+      # 4. 배포용 번들 생성
+      - name: Create release bundle
+        run: |
+          mkdir -p dist/bundle/frontend dist/bundle/backend dist/bundle/ai
+
+          # FE 파일들
+          rsync -a frontend/.next dist/bundle/frontend/
+          rsync -a frontend/public dist/bundle/frontend/ || true
+          cp frontend/package.json dist/bundle/frontend/ || true
+
+          # BE JAR 파일
+          cp backend/build/libs/*.jar dist/bundle/backend/app.jar
+
+          # AI 파일들
+          rsync -a ai/ dist/bundle/ai/ --exclude ".venv" --exclude "__pycache__" --exclude ".git"
+
+          # manifest.json 작성
+          cat > dist/bundle/manifest.json <<EOF
+          {
+            "release_id": "${{ github.ref }}",
+            "frontend": { "repo": "${{ steps.rel.outputs.fe_repo }}", "ref": "${{ steps.rel.outputs.fe_version }}" },
+            "backend":  { "repo": "${{ steps.rel.outputs.be_repo }}", "ref": "${{ steps.rel.outputs.be_version }}" },
+            "ai":       { "repo": "${{ steps.rel.outputs.ai_repo }}", "ref": "${{ steps.rel.outputs.ai_version }}" }
+          }
+          EOF
+
+          # 아티팩트 번들 생성
+          tar -czf dist/release-bundle.tgz -C dist/bundle .
+
+      # 5. 아티팩트 업로드
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: dist/release-bundle.tgz
+
+  deploy:
+    needs: build-deploy
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: ./bundle
+
+      - name: Prepare SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.PROD_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+      - name: Upload bundle to EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} "mkdir -p /srv/qfeed/incoming/${{ needs.build-deploy.outputs.release_id }}"
+          scp -o StrictHostKeyChecking=no ./bundle/release-bundle.tgz ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }}:/srv/qfeed/incoming/${{ needs.build-deploy.outputs.release_id }}/release-bundle.tgz
+
+      - name: Deploy on EC2
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.PROD_USER }}@${{ secrets.PROD_HOST }} "sudo /srv/qfeed/bin/deploy.sh deploy ${{ needs.build-deploy.outputs.release_id }}"
+```
+
 </details>
 
 ### 11.4 배포 스크립트
@@ -1145,178 +1145,179 @@ jobs:
         - 헬스체크(실패 시 자동 롤백)
     <details>
     <summary>스크립트</summary>
-        
-        ```bash
 
-        set -euo pipefail
-        
-        # 애플리케이션 디렉토리 설정
-        APP_DIR="/srv/qfeed"
-        RELEASES_DIR="$APP_DIR/releases"
-        CURRENT_LINK="$APP_DIR/current"
-        
-        # 서비스 이름
-        SVC_WEB="qfeed-web"
-        SVC_API="qfeed-api"
-        SVC_AI="qfeed-ai"
-        
-        # Nginx 설정 파일 경로
-        NGINX_MAINT="/etc/nginx/sites-available/qfeed_maintenance.conf"
-        NGINX_PROD="/etc/nginx/sites-available/qfeed_prod.conf"
-        NGINX_ENABLED="/etc/nginx/sites-enabled/qfeed.conf"
-        
-        # 서비스 헬스 체크 URL
-        WEB_URL="http://127.0.0.1:3000/"
-        API_URL="http://127.0.0.1:8080/health"
-        AI_URL="http://127.0.0.1:8000/health"
-        
-        # 최대 헬스 체크 시도 횟수
-        HEALTH_RETRIES=45
-        HEALTH_INTERVAL=2
-        
-        # 배포 시 명령어 오류 및 잘못된 인수 처리
-        usage() { echo "Usage: $0 deploy <release_id> | rollback <release_id>"; exit 1; }
-        
-        # 점검 페이지 활성화 (유지보수 모드)
-        maint_on() {
-          sudo ln -sf "$NGINX_MAINT" "$NGINX_ENABLED"
-          sudo nginx -t
-          sudo systemctl reload nginx
-        }
-        
-        # 점검 페이지 비활성화
-        maint_off() {
-          sudo ln -sf "$NGINX_PROD" "$NGINX_ENABLED"
-          sudo nginx -t
-          sudo systemctl reload nginx
-        }
-        
-        # 모든 서비스 중지
-        stop_all() {
-          sudo systemctl stop "$SVC_WEB" || true
-          sudo systemctl stop "$SVC_API" || true
-          sudo systemctl stop "$SVC_AI" || true
-        }
-        
-        # 모든 서비스 시작
-        start_all() {
-          sudo systemctl start "$SVC_API"
-          sudo systemctl start "$SVC_AI"
-          sudo systemctl start "$SVC_WEB"
-        }
-        
-        # 헬스 체크 (서비스가 정상 동작하는지 확인)
-        health_check() {
-          local i
-          for ((i=1; i<=HEALTH_RETRIES; i++)); do
-            if curl -fsS "$API_URL" >/dev/null && curl -fsS "$AI_URL" >/dev/null && curl -fsS "$WEB_URL" >/dev/null; then
-              return 0
-            fi
-            sleep "$HEALTH_INTERVAL"
-          done
-          return 1
-        }
-        
-        # 현재 배포된 버전 확인
-        current_release_id() {
-          local target
-          target="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
-          [[ -n "$target" ]] && basename "$target" || echo ""
-        }
-        
-        # 새로운 릴리즈 파일을 지정된 디렉토리로 압축 해제
-        unpack_bundle() {
-          local release_id="$1"
-          local src="/srv/qfeed/incoming/$release_id/release-bundle.tgz"
-          local dst="$RELEASES_DIR/$release_id"
-        
-          [[ -f "$src" ]] || { echo "Missing: $src"; exit 1; }
-          mkdir -p "$dst"
-          tar -xzf "$src" -C "$dst"
-        
-          # 파일 검증
-          [[ -f "$dst/manifest.json" ]] || { echo "Missing manifest.json"; exit 1; }
-          [[ -d "$dst/frontend" ]] || { echo "Missing frontend/"; exit 1; }
-          [[ -f "$dst/backend/app.jar" ]] || { echo "Missing backend/app.jar"; exit 1; }
-          [[ -d "$dst/ai" ]] || { echo "Missing ai/"; exit 1; }
-        }
-        
-        # 현재 버전에서 새로운 버전으로 스위치
-        switch_current() {
-          local release_id="$1"
-          ln -sfn "$RELEASES_DIR/$release_id" "$CURRENT_LINK"
-        }
-        
-        # 롤백: 이전 버전으로 돌아가기
-        rollback_to() {
-          local prev="$1"
-          stop_all
-          switch_current "$prev"
-          start_all
-          health_check || true
-        }
-        
-        # 새로운 배포 실행
-        deploy() {
-          local release_id="${1:-}"
-          [[ -n "$release_id" ]] || usage
-        
-          local prev
-          prev="$(current_release_id)"
-          echo "prev=${prev:-none} target=$release_id"
-        
-          echo "1) unpack bundle (no downtime)"
-          unpack_bundle "$release_id"
-        
-          echo "2) maintenance ON"
-          maint_on
-        
-          echo "3) stop services (downtime start)"
-          stop_all
-        
-          echo "4) switch current"
-          switch_current "$release_id"
-        
-          echo "5) start services"
-          start_all
-        
-          echo "6) health check (downtime end if OK)"
-          if ! health_check; then
-            echo "health failed -> rollback"
-            [[ -n "${prev:-}" ]] && rollback_to "$prev"
-            echo "maintenance stays ON"
-            exit 1
-          fi
-        
-          echo "7) maintenance OFF"
-          maint_off
-          echo "deploy success: $release_id"
-        }
-        
-        # 롤백 (배포 실패시 롤백)
-        rollback() {
-          local release_id="${1:-}"
-          [[ -n "$release_id" ]] || usage
-          [[ -d "$RELEASES_DIR/$release_id" ]] || { echo "Release not found: $release_id"; exit 1; }
-        
-          maint_on
-          stop_all
-          switch_current "$release_id"
-          start_all
-          health_check || { echo "rollback health fail (maintenance stays ON)"; exit 1; }
-          maint_off
-          echo "rollback success: $release_id"
-        }
-        
-        # 배포와 롤백 실행
-        case "${1:-}" in
-          deploy) shift; deploy "${1:-}" ;;
-          rollback) shift; rollback "${1:-}" ;;
-          *) usage ;;
-        esac
-        
-        ```
+    ```bash
+
+    set -euo pipefail
+
+    # 애플리케이션 디렉토리 설정
+    APP_DIR="/srv/qfeed"
+    RELEASES_DIR="$APP_DIR/releases"
+    CURRENT_LINK="$APP_DIR/current"
+
+    # 서비스 이름
+    SVC_WEB="qfeed-web"
+    SVC_API="qfeed-api"
+    SVC_AI="qfeed-ai"
+
+    # Nginx 설정 파일 경로
+    NGINX_MAINT="/etc/nginx/sites-available/qfeed_maintenance.conf"
+    NGINX_PROD="/etc/nginx/sites-available/qfeed_prod.conf"
+    NGINX_ENABLED="/etc/nginx/sites-enabled/qfeed.conf"
+
+    # 서비스 헬스 체크 URL
+    WEB_URL="http://127.0.0.1:3000/"
+    API_URL="http://127.0.0.1:8080/health"
+    AI_URL="http://127.0.0.1:8000/health"
+
+    # 최대 헬스 체크 시도 횟수
+    HEALTH_RETRIES=45
+    HEALTH_INTERVAL=2
+
+    # 배포 시 명령어 오류 및 잘못된 인수 처리
+    usage() { echo "Usage: $0 deploy <release_id> | rollback <release_id>"; exit 1; }
+
+    # 점검 페이지 활성화 (유지보수 모드)
+    maint_on() {
+      sudo ln -sf "$NGINX_MAINT" "$NGINX_ENABLED"
+      sudo nginx -t
+      sudo systemctl reload nginx
+    }
+
+    # 점검 페이지 비활성화
+    maint_off() {
+      sudo ln -sf "$NGINX_PROD" "$NGINX_ENABLED"
+      sudo nginx -t
+      sudo systemctl reload nginx
+    }
+
+    # 모든 서비스 중지
+    stop_all() {
+      sudo systemctl stop "$SVC_WEB" || true
+      sudo systemctl stop "$SVC_API" || true
+      sudo systemctl stop "$SVC_AI" || true
+    }
+
+    # 모든 서비스 시작
+    start_all() {
+      sudo systemctl start "$SVC_API"
+      sudo systemctl start "$SVC_AI"
+      sudo systemctl start "$SVC_WEB"
+    }
+
+    # 헬스 체크 (서비스가 정상 동작하는지 확인)
+    health_check() {
+      local i
+      for ((i=1; i<=HEALTH_RETRIES; i++)); do
+        if curl -fsS "$API_URL" >/dev/null && curl -fsS "$AI_URL" >/dev/null && curl -fsS "$WEB_URL" >/dev/null; then
+          return 0
+        fi
+        sleep "$HEALTH_INTERVAL"
+      done
+      return 1
+    }
+
+    # 현재 배포된 버전 확인
+    current_release_id() {
+      local target
+      target="$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)"
+      [[ -n "$target" ]] && basename "$target" || echo ""
+    }
+
+    # 새로운 릴리즈 파일을 지정된 디렉토리로 압축 해제
+    unpack_bundle() {
+      local release_id="$1"
+      local src="/srv/qfeed/incoming/$release_id/release-bundle.tgz"
+      local dst="$RELEASES_DIR/$release_id"
+
+      [[ -f "$src" ]] || { echo "Missing: $src"; exit 1; }
+      mkdir -p "$dst"
+      tar -xzf "$src" -C "$dst"
+
+      # 파일 검증
+      [[ -f "$dst/manifest.json" ]] || { echo "Missing manifest.json"; exit 1; }
+      [[ -d "$dst/frontend" ]] || { echo "Missing frontend/"; exit 1; }
+      [[ -f "$dst/backend/app.jar" ]] || { echo "Missing backend/app.jar"; exit 1; }
+      [[ -d "$dst/ai" ]] || { echo "Missing ai/"; exit 1; }
+    }
+
+    # 현재 버전에서 새로운 버전으로 스위치
+    switch_current() {
+      local release_id="$1"
+      ln -sfn "$RELEASES_DIR/$release_id" "$CURRENT_LINK"
+    }
+
+    # 롤백: 이전 버전으로 돌아가기
+    rollback_to() {
+      local prev="$1"
+      stop_all
+      switch_current "$prev"
+      start_all
+      health_check || true
+    }
+
+    # 새로운 배포 실행
+    deploy() {
+      local release_id="${1:-}"
+      [[ -n "$release_id" ]] || usage
+
+      local prev
+      prev="$(current_release_id)"
+      echo "prev=${prev:-none} target=$release_id"
+
+      echo "1) unpack bundle (no downtime)"
+      unpack_bundle "$release_id"
+
+      echo "2) maintenance ON"
+      maint_on
+
+      echo "3) stop services (downtime start)"
+      stop_all
+
+      echo "4) switch current"
+      switch_current "$release_id"
+
+      echo "5) start services"
+      start_all
+
+      echo "6) health check (downtime end if OK)"
+      if ! health_check; then
+        echo "health failed -> rollback"
+        [[ -n "${prev:-}" ]] && rollback_to "$prev"
+        echo "maintenance stays ON"
+        exit 1
+      fi
+
+      echo "7) maintenance OFF"
+      maint_off
+      echo "deploy success: $release_id"
+    }
+
+    # 롤백 (배포 실패시 롤백)
+    rollback() {
+      local release_id="${1:-}"
+      [[ -n "$release_id" ]] || usage
+      [[ -d "$RELEASES_DIR/$release_id" ]] || { echo "Release not found: $release_id"; exit 1; }
+
+      maint_on
+      stop_all
+      switch_current "$release_id"
+      start_all
+      health_check || { echo "rollback health fail (maintenance stays ON)"; exit 1; }
+      maint_off
+      echo "rollback success: $release_id"
+    }
+
+    # 배포와 롤백 실행
+    case "${1:-}" in
+      deploy) shift; deploy "${1:-}" ;;
+      rollback) shift; rollback "${1:-}" ;;
+      *) usage ;;
+    esac
+
+    ```
     </details>
+
 
 
 ---
