@@ -158,3 +158,199 @@
         - 배포 전에 EC2 서버에서 **디스크 공간**, **SSH 접속 가능 여부**, **기존 서비스 상태** 등 주요 점검 항목을 확인하여 배포 실패의 리스크를 줄입니다.
     3. **서비스별 종료 및 시작 순서 최적화**
         - **FE → BE → AI** 순서로 종료 및 시작하여, 의존성 있는 서비스가 먼저 시작되도록 합니다. 각 서비스의 헬스 체크가 정상으로 반환되면 그 다음 서비스가 시작될 수 있도록 설계합니다.
+
+# CD 파이프라인 설계
+
+## 6. 파이프라인 아키텍처
+
+### 6.1 전체 CD 흐름
+
+- 개별 CI → 통합 CI 파이프라인 다이어그램
+    
+    
+    ```mermaid
+    flowchart TB
+        %% Flow 1: Individual Repo CI -> workflow_dispatch -> Integrated CI
+        subgraph IndCI["개별 레포 CI<br/>(배경)"]
+            DevPush["main 브랜치<br/>push/PR"]
+            EachCI["Build → Test →<br/>Artifacts 업로드"]
+        end
+        
+        WorkflowDispatch["workflow_dispatch<br/>(직접 실행)"]
+        
+        subgraph IntCI1["통합 CI<br/>(workflow_dispatch)"]
+            LoadVersions1["각 레포 별 최신 아티팩트 확인"]
+            Download1["아티팩트 다운로드"]
+            IntTest1["통합 테스트"]
+            IntTest1Split{성공?}
+            Notify1["알림<br/>(실패)"]
+            IntCISuccess1["통합 CI 완료"]
+        end
+        
+        DevPush -.-> EachCI
+        EachCI -.-> WorkflowDispatch
+        WorkflowDispatch --> LoadVersions1
+        LoadVersions1 --> Download1
+        Download1 --> IntTest1
+        IntTest1 --> IntTest1Split
+        IntTest1Split -->|실패| Notify1
+        IntTest1Split -->|성공| IntCISuccess1
+    
+        %% Styling for Flow 1
+        classDef ci fill:#e3f2fd,stroke:#2196f3,stroke-width:2px
+        classDef trigger fill:#fff9c4,stroke:#fbc02d,stroke-width:2px
+        classDef intci fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px
+        classDef success fill:#c8e6c9,stroke:#4caf50,stroke-width:2px
+        classDef fail fill:#ffcdd2,stroke:#f44336,stroke-width:2px
+        classDef decision fill:#ffe0b2,stroke:#ff9800,stroke-width:2px
+    
+        class DevPush,EachCI ci
+        class WorkflowDispatch trigger
+        class LoadVersions1,Download1,IntTest1,Notify1,IntCISuccess1 intci
+        class IntCISuccess1 success
+        class Notify1 fail
+        class IntTest1Split decision
+    
+    ```
+    
+- 통합 CI → CD 파이프라인 다이어그램
+    
+    ```mermaid
+    flowchart TB
+        %% Flow 2: release.yml -> Integrated CI -> CD -> EC2
+        ReleasePush2["release.yml<br/>git tag && git push<br/>(관리자)"]
+        
+        subgraph IntCI2["통합 CI<br/>(release.yml)"]
+            LoadVersions2["release.yml 파싱"]
+            Download2["아티팩트 다운로드"]
+            IntTest2["통합 테스트"]
+            IntTest2Split{성공?}
+            Notify2["알림<br/>(실패)"]
+        end
+        
+        ReleasePush2 --> LoadVersions2
+        LoadVersions2 --> Download2
+        Download2 --> IntTest2
+        IntTest2 --> IntTest2Split
+        IntTest2Split -->|실패| Notify2
+        IntTest2Split -->|성공| Trigger
+    
+        %% Integrated CD
+        Trigger["통합 CI 성공<br/>트리거"] --> DownloadCD
+        
+        subgraph IntCD["통합 CD"]
+            DownloadCD["github release<br/>아티팩트 다운로드"]
+            SCP["아티팩트 전송<br/>scp"]
+            SSH["SSH 접속"]
+        end
+        
+        DownloadCD --> SCP
+        SCP --> SSH
+    
+        %% EC2 Internal Deployment
+        SSH --> PreCheck
+        
+        subgraph EC2["EC2 내부<br/>nginx + BE + FE + AI"]
+            PreCheck["사전 점검"]
+            PreCheckSplit{성공?}
+            NotifyPreFail["알림<br/>(PreCheck 실패)"]
+            
+            Backup["백업 생성"]
+            Stop["서비스 중지"]
+            Deploy["배포"]
+            Start["서비스 시작"]
+            
+            Health["헬스체크"]
+            HealthSplit{성공?}
+            
+            Smoke["스모크 테스트"]
+            SmokeSplit{성공?}
+            
+            Success["배포 완료"]
+            Rollback["롤백"]
+        end
+        
+        PreCheck --> PreCheckSplit
+        PreCheckSplit -->|실패| NotifyPreFail
+        PreCheckSplit -->|성공| Backup
+        Backup --> Stop
+        Stop --> Deploy
+        Deploy --> Start
+        Start --> Health
+        Health --> HealthSplit
+        HealthSplit -->|실패| Rollback
+        HealthSplit -->|성공| Smoke
+        Smoke --> SmokeSplit
+        SmokeSplit -->|PASS| Success
+        SmokeSplit -->|FAIL| Rollback
+    
+        %% Styling for Flow 2
+        classDef trigger fill:#fff9c4,stroke:#fbc02d,stroke-width:2px
+        classDef intci fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px
+        classDef cd fill:#e8f5e9,stroke:#4caf50,stroke-width:2px
+        classDef ec2 fill:#fff3e0,stroke:#ff9800,stroke-width:2px
+        classDef success fill:#c8e6c9,stroke:#4caf50,stroke-width:2px
+        classDef fail fill:#ffcdd2,stroke:#f44336,stroke-width:2px
+        classDef decision fill:#ffe0b2,stroke:#ff9800,stroke-width:2px
+    
+        class ReleasePush2,Trigger trigger
+        class LoadVersions2,Download2,IntTest2,Notify2 intci
+        class DownloadCD,SCP,SSH cd
+        class PreCheck,Backup,Stop,Deploy,Start,Health,Smoke ec2
+        class Success success
+        class Rollback,NotifyPreFail fail
+        class IntTest2Split,PreCheckSplit,HealthSplit,SmokeSplit decision
+    
+    ```
+    
+
+### 6.2 CI-CD 연계 구조
+
+### 아티팩트 전달 방식
+
+개별 레포(FE, BE, AI)의 CI 과정에서 생성된 빌드 결과물을 GitHub Artifacts에 업로드(**`actions/upload-artifact`**)
+
+**아티팩트 저장 구조**:
+
+- **FE**: **`fe-${version}.tar.gz`** - Next.js 빌드 결과
+- **BE**: **`be-${version}.tar.gz`** - Spring Boot 실행 가능 JAR
+- **AI**: **`ai-${version}.tar.gz`** - FastAPI 소스 코드 + requirements.txt
+
+### 통합 레포의 release.yml을 통한 버전 관리
+
+관리자는 정기 배포 시기(예: 주 1회, 월 1회) 통합 레포의 **`release.yml`** 파일에 각 서비스의 배포 버전 조합을 명시한 후 푸시 또는 PR을 생성
+
+### GitHub Artifacts → GitHub Releases
+
+**개별 CI 단계**: GitHub Artifacts (기본 90일 보관)
+
+- 개별 레포의 CI 완료 후 생성된 빌드 결과물을 자동 저장
+
+**통합 CD 단계**: GitHub Releases (배포 단위)
+
+- 통합 CI 성공한 아티팩트 조합을 Release로 저장
+- CD 배포 시 이 Release에서 다운로드
+- 배포 이력 추적 및 롤백 시 필요
+
+### 6.3 트리거 연결
+
+### 통합 레포 CI만 진행
+
+트리거를 workflow_dispatch로 설정해 github action에서 직접 실행
+
+### 통합 레포 CI → 통합 CD
+
+통합 레포에서 관리자가 **`release.yml`**에 대한 commit을 git tag && git push할 때 다음 워크플로우가 실행
+
+1. **release.yml 파싱**: 각 서비스의 버전 정보 추출
+2. **아티팩트 다운로드**: 개별 레포의 GitHub Artifacts에서 지정된 버전의 아티팩트 다운로드(**`actions/download-artifact`**)
+3. **통합 테스트 실행**: 다운로드한 아티팩트들로 FE-BE, BE-AI 통신 테스트
+4. **테스트 결과 분기**:
+    - **실패**: Discord/Email 알림 발송 후 워크플로우 중단
+    - **성공**: GitHub Release 생성 및 CD 트리거
+
+### 통합 CD 트리거 조건
+
+통합 CI 워크플로우의 성공 완료가 CD 워크플로우의 트리거가 됨
+
+예시
