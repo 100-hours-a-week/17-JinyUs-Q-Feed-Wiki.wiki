@@ -45,7 +45,7 @@
 
 - chunk size : 
 
-- Fine tuning : 
+- Fine tuning(한국어 및 전문 용어 정확도 개선) : 
 
 ## 2. Answer Analyzer : bad case 필터링, 꼬리질문 생성 여부, 취약한 답변 필터링
 
@@ -69,6 +69,9 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 
 **💡 최적화 방법**
 
+- 필터링 분류 자체 모델 학습 : 
+
+
 
 ## 3. Question Generator(동기) : 꼬리 질문 생성
 ### 3.1 핵심 요구사항 및 KPI
@@ -87,9 +90,11 @@ Answer Analyzer는 후속 파이프라인(꼬리질문 생성, 피드백 생성)
 
 **💡 최적화 방법**
 
-이전 컨텍스트 범위 확장 검토 : 
+- 이전 컨텍스트 범위 확장 검토(품질 향상) : 
 
-Semantic Caching : 
+- 꼬리질문 pool 미리 생성(속도 향상) :
+
+- 하이브리도 방식(속도 및 품질 향상) : 
 
 ## 4. Rubric Evaluator : 루브릭 평가 지표를 기반으로 사용자의 답변 평가
 ### 4.1 핵심 요구사항 및 KPI
@@ -118,7 +123,7 @@ prompt Caching :
 ### 5.2 모델 비교 분석
 ### 5.3 최종 선정 : 
 
-## 6. Similarity Engine (VectorDB) : 포토폴리오 임베딩 및 유사도 검증
+## 6. Embedding model, RAG (VectorDB) : 포토폴리오 임베딩 및 유사도 검증
 ### 6.1 핵심 요구사항 및 KPI
 
 우선순위 | 구분 | 주요 요구사항 | 평가 지표 (KPI) | 목표 수준
@@ -129,7 +134,9 @@ prompt Caching :
 4 | 비용 | 인프라 운영 비용 효율성 | Cost per 1M queries | < $1 (self-hosted 기준)
 
 ### 6.2 모델 비교 분석
-### 7.3 최종 선정 : 
+### 6.3 최종 선정 : 
+
+**💡 최적화 방법** 
 
 ## 7. TTS Service : 텍스트를 음성파일로 변환
 ### 7.1 핵심 요구사항 및 KPI
