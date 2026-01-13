@@ -152,14 +152,7 @@ prompt Caching :
 
 ### 7.2 모델 비교 분석
 
-| 지표 | Google Cloud STT | Azure Speech | OpenAI Whisper API | Self-hosted faster-whisper |
-|------|------------------|--------------|--------------------|-----------------------------|
-| **한국어 정확도** | 벤치마크 최하위 | 하위권 (구글보다 양호) | 양호 (훈련 데이터 비중 낮음) | whisper와 동일 성능 + fine-tuning 가능 |
-| **스트리밍(SSE)** | 지원 (latency 높음) | 지원 (단일 화자 적합) | **미지원** (배치만 가능) | whisper-streaming으로 구현 가능 |
-| **비용** | $0.016/min (standard)<br>$0.004/min (batch) | $0.016/min (standard)<br>$0.033/min (streaming) | $0.006/min | **처리시간 기준 과금** |
-| **속도** | 1x (기준) | 1x | 1x | **4x 빠름** |
-| **VRAM 요구량** | 클라우드 관리 | 클라우드 관리 | 클라우드 관리 | ~6GB (turbo 기준) |
-| 적합성 | ❌ 부적 | ❌ 부적 | ❌ 부적 | ✅ **채택** |
+
 
 ### 7.3 최종 선정 : 
 
