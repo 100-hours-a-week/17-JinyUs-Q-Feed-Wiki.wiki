@@ -724,7 +724,7 @@
 
 ### 답변 제출(음성, 텍스트)
 - **Method**: POST  
-- **URL**: `/api/v1/inverviews/answers`
+- **URL**: `/api/v1/interview/answers`
 - **Request Header**
   - `Authorization: Bearer {access_token}`
   - `Content-Type: multipart/form-data`
@@ -972,7 +972,7 @@
   ```
 - **설명**
   - Path Variable: `session_id`
-  - 필수: `status: String(IN_PROGRESS/COMPLETED/CANCLED)`
+  - 필수: `status: String(IN_PROGRESS/COMPLETED/CANCELED)`
   - 세션 종료 처리: `ANSWER_SESSION.status = 'COMPLETED'`
 - **Responses**
   - **200**
