@@ -269,7 +269,7 @@ QFeed의 “캐시” 요구는 단순 조회 성능 개선을 넘어서 **분�
 
 ---
 
-### 후보지 A: Memcached로 구현하면
+### 후보지 A: Memcached
 
 Memcached는 “단순 Key-Value 캐시”로 접근하면 설계가 깔끔합니다.
 
@@ -292,7 +292,7 @@ Memcached는 “단순 Key-Value 캐시”로 접근하면 설계가 깔끔합�
 
 ---
 
-### 후보지 B: Redis로 구현하면
+### 후보지 B: Redis
 
 Redis는 캐시를 하면서도 필요하면 “상태/동시성”까지 같은 계층에서 다룰 여지를 줍니다.
 
@@ -345,7 +345,7 @@ Redis는 캐시를 하면서도 필요하면 “상태/동시성”까지 같은
 QFeed의 비동기는 “작업을 늦게 처리한다” 수준이 아니라 **메시지의 성격이 2종으로 갈립니다.**
 
 - **푸쉬 알림 발송**
-    - 추가 요구: **중복 실행 하면 안됨**
+    - 추가 요구: **중복 실행 방지**
     - 특성: fan-out(다수 사용자), 재시도, 지연 허용(최대 3분)
 - **AI 꼬리질문 생성**
     - 추가 요구: 사용자 답변 기반 비동기 처리
@@ -365,7 +365,7 @@ QFeed의 비동기는 “작업을 늦게 처리한다” 수준이 아니라 **
 
 ### 후보 A: Kafka
 
-### (1) 알림 “중복 실행 금지” 구현
+### (1) 알림 “중복 실행 금지”
 
 Kafka는 기본적으로 스트리밍 로그이며 **컨슈머가 재처리(재전달)될 수 있는 전제**가 있습니다. 따라서 알림은 **소비자 멱등성**으로 막는 구조가 안전합니다.
 
@@ -383,7 +383,7 @@ Kafka는 기본적으로 스트리밍 로그이며 **컨슈머가 재처리(재�
 - Worker: LLM 호출 → 결과 저장 → `followup.generated` 이벤트 발행
 - 실패 재시도: 재시도 토픽 또는 DLQ 토픽으로 분기(운영 정책)
 
-### (3) “추후 DW 확장” 구현
+### (3) “추후 DW 확장”
 
 Kafka는 **이벤트를 일정 기간 보관하고** 소비자가 필요하면 다시 읽어 **리플레이**하는 아키텍처가 자연스럽습니다.
 
@@ -481,7 +481,7 @@ SQS는 “큐(작업 전달)”에는 좋지만 Kafka처럼 **이벤트 로그�
 
 ---
 
-## (부록) 최종 아키텍처
+## (부록) 다이어그램
 
 ```mermaid
 flowchart LR
@@ -512,10 +512,10 @@ flowchart LR
 - Spring Boot Support
     - [**[Spring Boot 버전 지원 공식 문서](https://spring.io/projects/spring-boot#support)**]
 - SQS FIFO dedup(5분 window) / exactly-once processing 관련 내용
-    - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)**](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)
+    - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)**]
 - SQS Standard at-least-once 및 중복 가능성
-    - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)**](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)
+    - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html)**]
 - RabbitMQ ack 기반 at-least-once 보장
-    - [**[RabbitMQ 공식 문서](https://www.rabbitmq.com/docs/reliability)**](https://www.rabbitmq.com/docs/reliability)
+    - [**[RabbitMQ 공식 문서](https://www.rabbitmq.com/docs/reliability)**](
 - Kafka의 exactly-once/producer idempotence/transactions 관련 내용
-    - [**[Apache Kafka 공식 문서](https://kafka.apache.org/41/getting-started/introduction/)**](https://kafka.apache.org/41/getting-started/introduction/)
+    - [**[Apache Kafka 공식 문서](https://kafka.apache.org/41/getting-started/introduction/)**]
