@@ -510,7 +510,7 @@ flowchart LR
 
 # 마지막 안내(공식 문서 기반 체크)
 - Spring Boot Support
-    - [**[Spring Boot 공식 문서](https://spring.io/projects/spring-boot#support)**]
+    - [**[Spring Boot 버전 지원 공식 문서](https://spring.io/projects/spring-boot#support)**]
 - SQS FIFO dedup(5분 window) / exactly-once processing 관련 내용
     - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)**](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)
 - SQS Standard at-least-once 및 중복 가능성
