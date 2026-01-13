@@ -14,6 +14,12 @@ AI 모델 설계부터 최적화, 아키텍처 모듈화까지의 개발 과정�
 ### [[AI] 4단계 : 멀티스텝 AI/파이프라인 구현 검토](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BAI%5D-4%EB%8B%A8%EA%B3%84-:-%EB%A9%80%ED%8B%B0%EC%8A%A4%ED%85%9D-AI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%ED%98%84-%EA%B2%80%ED%86%A0)
  - 모델 파이프라인 흐름 정리
 
+### [[AI] 5단계 : 데이터 컨텍스트 보강 설계](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BAI%5D-5%EB%8B%A8%EA%B3%84-:-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%B3%B4%EA%B0%95-%EC%84%A4%EA%B3%84)
+ - RAG기반 지식 베이스 구축·검색·증강 구조를 설계
+
+### [[AI] 6단계 : 데이터 컨텍스트 보강 설계](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BAI%5D-5%EB%8B%A8%EA%B3%84-:-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8-%EB%B3%B4%EA%B0%95-%EC%84%A4%EA%B3%84)
+ - RAG기반 지식 베이스 구축·검색·증강 구조를 설계
+
 
 
 
