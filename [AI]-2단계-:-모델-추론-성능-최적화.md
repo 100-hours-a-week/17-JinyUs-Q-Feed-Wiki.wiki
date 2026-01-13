@@ -140,6 +140,17 @@ prompt Caching :
 
 ## 7. TTS Service : 텍스트를 음성파일로 변환
 ### 7.1 핵심 요구사항 및 KPI
+
+우선순위 | 구분 | 주요 요구사항 | 평가 지표 (KPI) | 목표 수준
+-- | -- | -- | -- | --
+1 | 속도 | v2 실시간 꼬리질문 음성 출력 시 대화 흐름 유지 | First Byte Latency (TTFB) | < 300ms
+2 | 자연스러움 | 면접관처럼 자연스럽고 신뢰감 있는 음성 | MOS (Mean Opinion Score) | ≥ 4.0/5.0
+3 | 정확도 | 기술 용어, 한국어 발음 정확성 | Word Error Rate (WER) | < 5%
+4 | 한국어 품질 | 한국어 억양, 발음의 자연스러움 | 한국어 MOS | ≥ 3.8/5.0
+5 | 비용 | 대규모 사용자 확장 시 비용 효율성 | Cost per 1M characters | < $20
+6 | 확장성 | 동시 요청 처리 능력 | Concurrent Requests | > 50 RPS
+
+
 ### 7.2 모델 비교 분석
 ### 7.3 최종 선정 : 
 
