@@ -210,13 +210,14 @@ QFeed는 향후
 
 ---
 
-✅ 최종 선택: Spring Boot 3.5.x
+### ✅ 최종 선택: Spring Boot 3.5.x
 
 QFeed는 장기 운영을 전제로 하며, Java 21 LTS 기반으로 안정적인 기준선을 가져가야 한다.
 또한 Spring 공식 Support Policy 상 “마지막 마이너 라인”은 Enterprise Support가 장기 제공되는 정책을 가지므로, 운영 리스크를 줄이는 선택이 된다.
 
 따라서 메이저 라인은 Spring Boot 3.x,
 그 중에서도 운영/지원 정책과 Java 21 LTS 정합성을 함께 만족하는 Spring Boot 3.5.x를 최종 선택한다.
+
 ---
 
 ## Caching (Redis vs Memcached)
