@@ -120,6 +120,14 @@ prompt Caching :
 
 ## 6. Similarity Engine (VectorDB) : 포토폴리오 임베딩 및 유사도 검증
 ### 6.1 핵심 요구사항 및 KPI
+
+우선순위 | 구분 | 주요 요구사항 | 평가 지표 (KPI) | 목표 수준
+-- | -- | -- | -- | --
+1 | 속도 | 실시간 꼬리질문 생성 시 병목 방지 | Query Latency (p95) | < 50ms
+2 | 정확도 | 유사 포트폴리오/프로젝트 검색 품질 | Recall@K | > 90% @ K=10
+3 | 확장성 | 사용자 증가에 따른 성능 유지 | QPS (Queries per Second) | > 100 QPS
+4 | 비용 | 인프라 운영 비용 효율성 | Cost per 1M queries | < $1 (self-hosted 기준)
+
 ### 6.2 모델 비교 분석
 ### 7.3 최종 선정 : 
 
