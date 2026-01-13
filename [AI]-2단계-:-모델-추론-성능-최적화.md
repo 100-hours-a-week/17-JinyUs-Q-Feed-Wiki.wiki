@@ -143,15 +143,24 @@ prompt Caching :
 
 우선순위 | 구분 | 주요 요구사항 | 평가 지표 (KPI) | 목표 수준
 -- | -- | -- | -- | --
-1 | 속도 | v2 실시간 꼬리질문 음성 출력 시 대화 흐름 유지 | First Byte Latency (TTFB) | < 300ms
-2 | 자연스러움 | 면접관처럼 자연스럽고 신뢰감 있는 음성 | MOS (Mean Opinion Score) | ≥ 4.0/5.0
+1 | 속도 | v2 실시간 꼬리질문 음성 출력 시 대화 흐름 유지(요청 후 첫 오디오 청크 수신까지 시간) | First Byte Latency (TTFB), RTF(Real Time Factor) | < 300ms
+2 | 품질 | 한국어 억양, 발음의 자연스러움(주관 평가) | MOS (Mean Opinion Score) | ≥ 4.0/5.0
 3 | 정확도 | 기술 용어, 한국어 발음 정확성 | Word Error Rate (WER) | < 5%
-4 | 한국어 품질 | 한국어 억양, 발음의 자연스러움 | 한국어 MOS | ≥ 3.8/5.0
 5 | 비용 | 대규모 사용자 확장 시 비용 효율성 | Cost per 1M characters | < $20
 6 | 확장성 | 동시 요청 처리 능력 | Concurrent Requests | > 50 RPS
 
 
 ### 7.2 모델 비교 분석
+
+| 지표 | Google Cloud STT | Azure Speech | OpenAI Whisper API | Self-hosted faster-whisper |
+|------|------------------|--------------|--------------------|-----------------------------|
+| **한국어 정확도** | 벤치마크 최하위 | 하위권 (구글보다 양호) | 양호 (훈련 데이터 비중 낮음) | whisper와 동일 성능 + fine-tuning 가능 |
+| **스트리밍(SSE)** | 지원 (latency 높음) | 지원 (단일 화자 적합) | **미지원** (배치만 가능) | whisper-streaming으로 구현 가능 |
+| **비용** | $0.016/min (standard)<br>$0.004/min (batch) | $0.016/min (standard)<br>$0.033/min (streaming) | $0.006/min | **처리시간 기준 과금** |
+| **속도** | 1x (기준) | 1x | 1x | **4x 빠름** |
+| **VRAM 요구량** | 클라우드 관리 | 클라우드 관리 | 클라우드 관리 | ~6GB (turbo 기준) |
+| 적합성 | ❌ 부적 | ❌ 부적 | ❌ 부적 | ✅ **채택** |
+
 ### 7.3 최종 선정 : 
 
 
