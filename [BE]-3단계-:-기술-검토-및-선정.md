@@ -176,7 +176,7 @@ QFeed 요구와의 정합성은 다음과 같다.
     “현행 Spring 표준 구조” 위에서 그대로 확장 가능하다.
 
 즉 Spring Boot 3.x는  
-**“지금 안정적으로 운영 가능하면서, 고도화 시 생태계 흐름을 가장 덜 거스르는 기준선”**에 해당한다.
+“지금 안정적으로 운영 가능하면서, 고도화 시 생태계 흐름을 가장 덜 거스르는 기준선”에 해당한다.
 
 ---
 
@@ -509,7 +509,8 @@ flowchart LR
 ---
 
 # 마지막 안내(공식 문서 기반 체크)
-
+- Spring Boot Support
+    - [**[Spring Boot 공식 문서](https://spring.io/projects/spring-boot#support)**]
 - SQS FIFO dedup(5분 window) / exactly-once processing 관련 내용
     - [**[AWS 공식 문서](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)**](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)
 - SQS Standard at-least-once 및 중복 가능성
