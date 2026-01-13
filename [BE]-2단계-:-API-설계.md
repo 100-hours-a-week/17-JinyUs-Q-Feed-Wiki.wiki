@@ -1,3 +1,6 @@
+[구글 시트 링크](https://docs.google.com/spreadsheets/d/1ev3pdieautB52dQabn5-13lrD-kcCa-5EJPUDPBiUzY/edit?gid=1878554884#gid=1878554884)
+
+# API 명세서
 | 기능 | Request Method | URL | Body | 설명 | Response Status Code | Message |
 |---|---|---|---|---|---|---|
 | OAuth 로그인 시작 | GET | /api/v1/auth/oauth/{provider} |  | Path Variable<br>- provider: String (google, kakao, naver)<br><br>OAuth 인증 페이지로 리다이렉트<br>OAUTH_CLIENT 테이블에서 provider 설정 조회<br><br>설계 이유:<br>- GET 사용: 리다이렉트 URL 조회만 수행<br>- 302 Found: OAuth 페이지로 리다이렉트 | 302 | {<br>  "message": "redirect_to_oauth_provider",<br>  "data": {<br>    "redirect_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=..."<br>  }<br>} |
