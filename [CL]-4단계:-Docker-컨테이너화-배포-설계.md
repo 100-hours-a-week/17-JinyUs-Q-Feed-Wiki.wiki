@@ -498,14 +498,6 @@ Q-Feed의 각 컴포넌트는 **필요한 통신만 허용**해야 한다. Back
 | `sg-kafka` | MSK | sg-backend, sg-ai → 9094 |
 | `sg-opensearch` | OpenSearch | sg-backend → 443 |
 
-### **왜 IP가 아니라 보안 그룹 참조를 사용하는가**
-
-ECS Fargate는 Task마다 동적으로 IP를 할당받는다. 배포할 때마다, 스케일 아웃할 때마다 IP가 바뀐다. IP 기반으로 보안 그룹을 설정하면 **IP가 바뀔 때마다 규칙을 수정**해야 하고, 이 과정에서 실수가 발생하면 서비스가 끊긴다.
-
-보안 그룹 참조 방식을 사용하면 "sg-backend에 속한 모든 ENI는 sg-rds에 접근 가능"이라고 정의할 수 있다. IP가 바뀌어도 보안 그룹만 올바르게 할당되어 있으면 통신이 유지된다.
-
-> "ECS Fargate Task의 IP가 배포/스케일링마다 바뀌는 상황이므로, 4순위(가용성)를 위해 IP 대신 보안 그룹 참조 방식을 사용하여 배포 시 통신 단절을 방지한다."
-> 
 
 ### **Qdrant 접근 제한**
 
@@ -583,7 +575,6 @@ AWS의 단일 AZ(가용 영역)는 드물지만 장애가 발생할 수 있다. 
 | 컴포넌트 | AZ-A | AZ-B | 장애 시 동작 |
 | --- | --- | --- | --- |
 | ALB | O | O | 정상 AZ로 자동 라우팅 |
-| ECS Tasks | O | O | 정상 AZ에서 Task 유지, 필요시 재스케줄 |
 | RDS | O | O | Standby로 자동 페일오버 (수 분 내) |
 | ElastiCache | O | O | Replica로 자동 페일오버 |
 | NAT Gateway | O | O | 각 AZ 독립 운영 |
@@ -609,7 +600,7 @@ AZ별로 NAT Gateway를 배치하면 각 AZ가 독립적으로 외부 통신이 
 | **서브넷 구조** | 3-tier (Public / Private-App / Private-Data) | 포트폴리오/면접 기록 보호, 앱 침해 시에도 데이터 격리 |
 | **앱 배치** | Private Subnet | AI 비용 공격 방지, 면접 API 직접 노출 차단 |
 | **데이터 배치** | Private Subnet (별도) | 앱 침해 시에도 데이터 보호, 방어 계층 추가 |
-| **보안 그룹** | 서비스별 분리, 보안 그룹 참조 | ECS 동적 IP 대응, 최소 권한 원칙 |
+| **보안 그룹** | 서비스별 분리, 보안 그룹 참조 | 최소 권한 원칙 |
 | **WAF** | ALB에 적용 | SQL Injection/XSS 방어 + AI 비용 공격 방어 (Rate-based rule) |
 | **내부 통신 보안** | 보안 그룹만 사용, 추가 계층 없음 | 지연 누적 방지, 즉시 피드백 SLA 보호 |
 | **Multi-AZ** | 모든 계층 적용 | AZ 장애 시에도 면접 세션 유지, 유료 사용자 신뢰 보호 |
