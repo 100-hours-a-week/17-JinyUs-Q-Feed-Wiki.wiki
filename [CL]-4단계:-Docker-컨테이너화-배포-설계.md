@@ -440,35 +440,12 @@ Q-Feed에서 네트워크 지연은 단순한 성능 이슈에 그치지 않는�
 
 ---
 
-## **5.2 서브넷 설계: 왜 3-tier로 분리하는가 **
+## 5.2 서브넷 설계: 왜 3-tier로 분리하는가 
 
 ### **VPC 구조**
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         VPC (10.0.0.0/16)                               │
-│                                                                         │
-│  ┌───────────────────────────────────────────────────────────────────┐ │
-│  │                    Availability Zone A                             │ │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐                │ │
-│  │  │   Public    │  │  Private    │  │  Private    │                │ │
-│  │  │   Subnet    │  │  (App)      │  │  (Data)     │                │ │
-│  │  │ 10.0.1.0/24 │  │ 10.0.10.0/24│  │ 10.0.20.0/24│                │ │
-│  │  │             │  │             │  │             │                │ │
-│  │  │  ALB, NAT   │  │ ECS Tasks   │  │ RDS, Redis  │                │ │
-│  │  └─────────────┘  └─────────────┘  └─────────────┘                │ │
-│  └───────────────────────────────────────────────────────────────────┘ │
-│                                                                         │
-│  ┌───────────────────────────────────────────────────────────────────┐ │
-│  │                    Availability Zone B                             │ │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐                │ │
-│  │  │   Public    │  │  Private    │  │  Private    │                │ │
-│  │  │   Subnet    │  │  (App)      │  │  (Data)     │                │ │
-│  │  │ 10.0.2.0/24 │  │ 10.0.11.0/24│  │ 10.0.21.0/24│                │ │
-│  │  └─────────────┘  └─────────────┘  └─────────────┘                │ │
-│  └───────────────────────────────────────────────────────────────────┘ │
-│                                                                         │
-└─────────────────────────────────────────────────────────────────────────┘
+그림 추가 예정
 
 ```
 
@@ -1248,3 +1225,182 @@ AWS Budgets와 CloudWatch 알림을 조합하여 비용 이상을 조기 탐지�
 | **ElastiCache** | cache.t4g.small, Multi-AZ | RTR + 캐시, 인증 장애 방지 |
 | **스케일링 메트릭** | Backend=CPU, AI=요청 수 | 각 서비스 병목 특성 반영 |
 | **비용 방어** | 세션 제한 + 일일 알림 | AI 비용 폭발 방지 |
+
+# **9. 아키텍처 다이어그램**
+
+## **9.1 전체 인프라 구성도**
+
+Q-Feed의 전체 AWS 인프라 구성이다. 사용자 요청이 CloudFront/ALB를 통해 앱 계층으로 들어오고, 앱 계층은 데이터 계층과 통신하며, AI Service는 외부 LLM API를 호출한다.
+
+```mermaid
+flowchart TB
+    subgraph External["외부"]
+        User["사용자"]
+        LLM["LLM API<br/>(OpenAI, Claude)"]
+    end
+
+    subgraph AWS["AWS Cloud"]
+        subgraph Edge["엣지 계층"]
+            CF["CloudFront<br/>(정적 자산, 필러 음성)"]
+            WAF["WAF<br/>(Rate Limit, Bot Control)"]
+        end
+
+        subgraph Public["Public Subnet"]
+            ALB["Application Load Balancer<br/>(SSL 종료, Path 라우팅)"]
+            NAT["NAT Gateway<br/>(AZ별 배치)"]
+        end
+
+        subgraph PrivateApp["Private Subnet - App"]
+            subgraph ASG_Backend["ASG: Backend API"]
+                BE1["EC2 + Docker<br/>Backend API"]
+                BE2["EC2 + Docker<br/>Backend API"]
+            end
+            subgraph ASG_Frontend["ASG: Frontend"]
+                FE1["EC2 + Docker<br/>Frontend"]
+                FE2["EC2 + Docker<br/>Frontend"]
+            end
+            subgraph ASG_AI["ASG: AI Service"]
+                AI1["EC2 + Docker<br/>AI Service"]
+                AI2["EC2 + Docker<br/>AI Service"]
+            end
+            subgraph ASG_Qdrant["ASG: Qdrant"]
+                QD1["EC2 + Docker<br/>Qdrant"]
+            end
+        end
+
+        subgraph PrivateData["Private Subnet - Data"]
+            RDS["RDS PostgreSQL<br/>(Multi-AZ)"]
+            Redis["ElastiCache Redis<br/>(Multi-AZ)"]
+            MSK["MSK Kafka<br/>(3 Brokers)"]
+            OS["OpenSearch<br/>(2 Nodes)"]
+        end
+
+        S3["S3<br/>(면접 녹음, 정적 자산)"]
+    end
+
+    User --> CF
+    User --> WAF
+    WAF --> ALB
+    CF --> S3
+    ALB --> BE1 & BE2
+    ALB --> FE1 & FE2
+    ALB --> AI1 & AI2
+    BE1 & BE2 --> RDS
+    BE1 & BE2 --> Redis
+    BE1 & BE2 --> MSK
+    BE1 & BE2 --> OS
+    AI1 & AI2 --> QD1
+    AI1 & AI2 --> MSK
+    AI1 & AI2 --> NAT
+    NAT --> LLM
+
+```
+
+---
+
+## **9.2 네트워크 토폴로지**
+
+VPC 내 서브넷 구조와 보안 그룹 간 통신 흐름이다. 
+
+```mermaid
+flowchart TB
+    subgraph VPC["VPC 10.0.0.0/16"]
+        subgraph AZ_A["Availability Zone A"]
+            subgraph Pub_A["Public Subnet<br/>10.0.1.0/24"]
+                ALB_A["ALB ENI"]
+                NAT_A["NAT Gateway"]
+            end
+            subgraph App_A["Private Subnet - App<br/>10.0.10.0/24"]
+                EC2_BE_A["Backend EC2"]
+                EC2_FE_A["Frontend EC2"]
+                EC2_AI_A["AI Service EC2"]
+                EC2_QD_A["Qdrant EC2"]
+            end
+            subgraph Data_A["Private Subnet - Data<br/>10.0.20.0/24"]
+                RDS_A["RDS Primary"]
+                Redis_A["Redis Primary"]
+                MSK_A["MSK Broker 1"]
+                OS_A["OpenSearch Node 1"]
+            end
+        end
+
+        subgraph AZ_B["Availability Zone B"]
+            subgraph Pub_B["Public Subnet<br/>10.0.2.0/24"]
+                ALB_B["ALB ENI"]
+                NAT_B["NAT Gateway"]
+            end
+            subgraph App_B["Private Subnet - App<br/>10.0.11.0/24"]
+                EC2_BE_B["Backend EC2"]
+                EC2_FE_B["Frontend EC2"]
+                EC2_AI_B["AI Service EC2"]
+            end
+            subgraph Data_B["Private Subnet - Data<br/>10.0.21.0/24"]
+                RDS_B["RDS Standby"]
+                Redis_B["Redis Replica"]
+                MSK_B["MSK Broker 2, 3"]
+                OS_B["OpenSearch Node 2"]
+            end
+        end
+    end
+
+    Internet["Internet"] --> ALB_A & ALB_B
+    EC2_AI_A --> NAT_A
+    EC2_AI_B --> NAT_B
+
+```
+
+---
+
+## **9.3 컨테이너 구성도**
+
+EC2 + Docker 기반 서비스 배포 구조다. 서비스별 ASG로 독립 스케일링하고, Instance Refresh로 무중단 배포한다.
+
+```mermaid
+flowchart TB
+    subgraph Deployment["배포 흐름"]
+        ECR["ECR<br/>(Container Registry)"]
+        GHA["GitHub Actions<br/>(CI/CD)"]
+    end
+
+    subgraph ASG_Structure["Auto Scaling Group 구조"]
+        subgraph ASG_BE["ASG: backend-api"]
+            direction TB
+            BE_LC["Launch Template<br/>- AMI: Amazon Linux 2<br/>- Instance: t3.small<br/>- User Data: Docker 설치"]
+            BE_INST["인스턴스 수<br/>최소: 2 / 최대: 8<br/>스케일링: CPU 70%"]
+            subgraph BE_Container["컨테이너"]
+                BE_Docker["Docker<br/>backend-api:latest<br/>Port 8080"]
+            end
+        end
+
+        subgraph ASG_FE["ASG: frontend"]
+            direction TB
+            FE_LC["Launch Template<br/>- AMI: Amazon Linux 2<br/>- Instance: t3.micro<br/>- User Data: Docker 설치"]
+            FE_INST["인스턴스 수<br/>고정: 2<br/>스케일링: 없음"]
+            subgraph FE_Container["컨테이너"]
+                FE_Docker["Docker<br/>frontend:latest<br/>Port 3000"]
+            end
+        end
+
+        subgraph ASG_AI["ASG: ai-service"]
+            direction TB
+            AI_LC["Launch Template<br/>- AMI: Amazon Linux 2<br/>- Instance: t3.small<br/>- User Data: Docker 설치"]
+            AI_INST["인스턴스 수<br/>최소: 2 / 최대: 10<br/>스케일링: 요청 수 기반"]
+            subgraph AI_Container["컨테이너"]
+                AI_Docker["Docker<br/>ai-service:latest<br/>Port 8000"]
+            end
+        end
+
+        subgraph ASG_QD["ASG: qdrant"]
+            direction TB
+            QD_LC["Launch Template<br/>- AMI: Amazon Linux 2<br/>- Instance: t3.medium<br/>- EBS 볼륨 마운트"]
+            QD_INST["인스턴스 수<br/>고정: 1<br/>스케일링: 없음"]
+            subgraph QD_Container["컨테이너"]
+                QD_Docker["Docker<br/>qdrant:latest<br/>Port 6333"]
+            end
+        end
+    end
+
+    GHA -->|"docker push"| ECR
+    ECR -->|"Instance Refresh"| ASG_BE & ASG_FE & ASG_AI & ASG_QD
+
+```
