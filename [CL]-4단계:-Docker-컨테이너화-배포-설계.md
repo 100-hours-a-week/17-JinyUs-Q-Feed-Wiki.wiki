@@ -184,7 +184,7 @@ Q-Feed는 "면접 → 즉시 피드백 → 심층 분석 → 재방문"이라는
 | Frontend | 면접 UI, 문제은행 검색, 마이페이지 | 앱 계층 |
 | AI Service | LLM 호출, 피드백 생성, 꼬리질문 생성 | 앱 계층 |
 | RDB (PostgreSQL) | 사용자, 포트폴리오, 면접 기록, 세션 상태 | 데이터 계층 |
-| In-memory (Redis) | RTR 토큰 관리, 캐시, 분산락 | 데이터 계층 |
+| SessionStore (Redis) | RTR 토큰 관리, 캐시, 분산락 | 데이터 계층 |
 | Message Queue (Kafka) | 꼬리질문 이벤트 스트리밍, DW 적재 | 데이터 계층 |
 | Search (OpenSearch) | 문제은행 검색, 자동완성 | 데이터 계층 |
 | Vector DB (Qdrant) | 유사 포트폴리오 검색, AI 피드백 개인화 | 데이터 계층 |
