@@ -203,125 +203,223 @@ Java 21 LTS를 우리 서비스의 표준 JVM 버전으로 선택한다.
 
 
 ---
+## 🌱 Spring Boot 버전 선택 (우리 서비스)
 
-### Spring Boot 버전 선택 원칙
+### 1. 결정 기준
 
-- **Java와 버전 충돌이 없어야 한다.**
-- 고도화 시 **메시지 큐/캐싱 등 인프라 도입**에도 호환이 안정적으로 유지되는 **“기준선”**이어야 한다.
-- 서비스와 무관한 기능은 도입하지 않는다(학습/운영 복잡도 최소화).
-- 프레임워크 버전이 앞으로의 라이브러리 생태계를 끌고 가는 **기준점인지**가 중요하다.
+Spring Boot 버전 선택은 단순히 “가장 많이 쓰이는 버전”이 아니라, 다음 기준을 종합해 결정한다.
+
+- 장기 운영 가능성  
+  - 보안 패치, 생태계 유지, 향후 업그레이드 경로
+- Spring 생태계 정합성  
+  - Spring Security, Data, Cloud, Observability 스택과의 호환성
+- Java Runtime 선택과의 일관성  
+  - Java 21 LTS 기반 구조를 온전히 활용 가능한지
+- 아키텍처 확장성  
+  - 비동기, 고동시성, 이벤트 기반 구조와의 적합성
+- 운영 및 관측 가능성  
+  - Actuator, Micrometer, OpenTelemetry 연계 성숙도
 
 ---
 
-### 후보군
+### 2. 우리 서비스의 프레임워크 요구사항
 
-- **후보지 A: Spring Boot 2.x**
-- **후보지 B: Spring Boot 3.x**
-- **후보지 C: Spring Boot 4.x**
+우리 서비스는 다음 특성을 가진다.
+
+- OAuth2/JWT 기반 인증/인가
+- SSE 기반 실시간 알림
+- AI 평가 비동기 파이프라인
+- 메시지 큐 + fan-out 구조
+- 상태 중심 워크플로우
+- 장기 운영 전제 서비스
+
+따라서 Spring Boot는 다음 능력을 제공해야 한다.
+
+- 최신 Spring Security 아키텍처 지원
+- Jakarta EE 기반 최신 표준 스택
+- 비동기/동시성 구조 확장에 유리한 기반
+- Observability 기본 내장
+- Java 21 LTS와 구조적으로 정합
+
+---
+
+## 3. 메이저 버전 후보군
+
+- 후보지 A: Spring Boot 2.x  
+- 후보지 B: Spring Boot 3.x  
+- 후보지 C: Spring Boot 4.x (차세대)
+
+---
+
+## 4. 메이저 버전 비교
 
 ---
 
 ### 후보지 A: Spring Boot 2.x
 
-Spring Boot 2.7.x는 “레거시 호환성”은 강하지만 **오픈소스(OSS) 지원이 종료된 라인**이다.  
-OSS 지원 종료 이후에는 보안 패치/CVE 대응 및 버그 수정이 더 이상 제공되지 않기 때문에 운영 리스크가 구조적으로 커진다.
+#### 핵심 특징
 
-또한 Spring 생태계는 3.x(Jakarta 기반)로 기준선이 이동했고 향후 도입할 주요 라이브러리/스타터/관측(Observability) 스택의 업데이트 흐름도 3.x에 맞춰 움직이는 편이므로 장기 운영 기준선으로는 2.x가 불리하다.
+- Java EE (javax.*) 기반
+- Spring Framework 5.x
+- 장기간 실무 검증 완료
+
+#### 장점
+
+- 레퍼런스 풍부
+- 레거시 시스템과 호환성 우수
+- 안정성 검증 충분
+
+#### 한계
+
+- Jakarta EE 미지원
+- Spring Framework 6.x 미사용
+- Java 21 기반 최신 구조와 불일치
+- 최신 Spring Security / Observability 구조와 괴리 발생
+
+#### 우리 서비스 관점
+
+- Java 21 기반 구조 선택과 근본적으로 어긋남
+- 향후 Spring 생태계 업그레이드 시 대규모 전환 필수
+
+#### 결론
+
+- 기존 서비스 유지에는 적합  
+- 신규 + 고도화 전제 서비스에는 구조적 한계가 명확
 
 ---
 
 ### 후보지 B: Spring Boot 3.x
 
-Spring Boot 3.x는 Java 17 이상을 전제로 하며 Jakarta EE 기반으로 전환된 **현행 Spring 생태계의 표준 라인**이다.
+#### 핵심 특징
 
-QFeed 요구와의 정합성은 다음과 같다.
+- Jakarta EE 9+ 기반
+- Spring Framework 6.x
+- Java 17+ 이상 필수
+- 최신 Spring Security / Data / Observability 구조
 
-- **Java 런타임 정합성**
-  - Spring Boot 3.x는 Java 17+를 요구하며 QFeed의 기준 런타임인 **Java 21 LTS와 자연스럽게 정합**된다.
+#### 장점
 
-- **생태계 기준선**
-  - Spring Security, Spring Data, Observability(Micrometer, OpenTelemetry),  
-    Redis, Kafka, RabbitMQ 등 주요 스택이 모두 3.x 기준으로 유지보수되고 있다.
-  - 즉, 향후 고도화 시 라이브러리 선택의 폭과 레퍼런스가 가장 풍부하다.
+- Java 21 LTS와 구조적으로 완전 정합
+- OAuth2 Resource Server, 최신 Security 모델 기본 지원
+- Micrometer / OpenTelemetry 내장
+- Reactive / Virtual Thread / 비동기 확장 구조 수용
+- 향후 Spring Cloud, AI, Observability 스택의 기준 버전
 
-- **운영 안정성**
-  - 3.0 이후 여러 마이너 릴리즈를 거치며 Jakarta 전환 리스크가 상당 부분 해소
-  - 현재 시점에서 운영 레퍼런스와 장애 대응 경험이 충분히 축적된 라인이다.
+#### 우리 서비스 관점
 
-- **확장 관점**
-  - 비동기 처리, 메시지 큐 컨슈머, 알림 fan-out, 관측(Observability) 구조 확장 시 “현행 Spring 표준 구조” 위에서 그대로 확장 가능하다.
+- JWT 인증/인가 구조와 정합
+- SSE, 비동기 워커, fan-out 구조 확장에 적합
+- 장기 운영 전제 구조에 가장 부합
 
-즉 Spring Boot 3.x는  
-“지금 안정적으로 운영 가능하면서 고도화 시 생태계 흐름을 가장 덜 거스르는 기준선”에 해당한다.
+#### 결론
+
+- **우리 서비스의 기술 성격과 가장 일치하는 메이저 버전**
 
 ---
 
 ### 후보지 C: Spring Boot 4.x
 
-Spring Boot 4.0.x는 신규 메이저 라인으로, 기능적으로는 매력적이지만 **“기술 선도”에 가까운 선택**이다.  
-QFeed는 현재 단계에서 **서비스 구현 + 운영 안정 + 확장 기반 마련**이 목적이므로 신규 메이저의 변화폭(마이그레이션 비용, 운영 케이스 축적)을 감수하기보다는 **현행 표준인 3.x 기준선에서 안정적으로 시작**하는 것이 요구사항에 더 부합한다.
+#### 포지션
+
+- 차세대 메이저 버전
+- 추가적인 Java 버전 상향, 내부 구조 변화 가능성 존재
+
+#### 한계
+
+- 생태계 안정화 전 단계
+- 서드파티 라이브러리 호환성 불확실
+- 운영 레퍼런스 부족
+
+#### 결론
+
+- 기술 검증 목적에는 의미
+- 초기 운영 서비스의 표준 선택지로는 리스크 과다
 
 ---
 
-### ✅ 결론: Spring Boot 3.x 선택
+## 5. 메이저 버전 결정
 
-QFeed는 다음 요구를 가진다.
+### ✅ Spring Boot 3.x 선택
 
-- **OSS 지원이 살아있는 라인에서 시작해야 하고**
-- **Java 21 LTS와의 정합성이 명확해야 하며**
-- 캐싱/MQ/비동기/관측 등 고도화 시 생태계 호환성이 높은 **“기준선”**이 필요하다
+이유:
 
-따라서 레거시 중심의 2.x나 신규 메이저인 4.x보다 현재 Spring 생태계의 표준 기준선인 **Spring Boot 3.x**를 선택한다.
-
----
-
-## Spring Boot 3.5.x 선택 근거
-
-QFeed는 Spring Boot 3.x 중에서도 **3.5.x**를 기준 버전으로 선택한다.  
-이 선택은 “기능”이 아니라 **지원 기간 + 생태계 기준선 + Java 정합성**을 핵심 근거로 한다.
+- Java 21 LTS 기반 구조와 정합
+- 최신 Spring 생태계의 기준선
+- 보안, 비동기, 관측, 확장성 측면에서 가장 안정적인 선택
+- 향후 업그레이드 경로가 명확
 
 ---
 
-### 1) 공식 지원 정책 관점 (운영 리스크 최소화)
+## 6. Spring Boot 3.x 내 버전 선택
 
-Spring의 공식 지원 문서에 따르면, Spring Boot는 마이너 라인별로 OSS 지원 기간이 존재하며   
-특히 각 메이저 라인의 **‘마지막 마이너(예: 2.7, 3.5)’는 Enterprise Support가 추가로 길게 제공**되는 정책을 갖는다.
+Spring Boot 3.x는 지속적으로 기능 개선과 안정화가 진행되고 있으며,  
+우리 서비스는 그 중 **운영 안정성과 최신 구조가 균형 잡힌 버전**을 선택한다.
 
-즉 3.x 내에서도 3.5.x는 “마지막 마이너 라인”에 해당하여 **장기 운영 관점에서 지원 기간 리스크가 가장 낮은 축**에 속한다.
+### 선택지
 
----
-
-### 2) Java 21 LTS 정합성 관점 (프레임워크-런타임 조합 안정화)
-
-QFeed 런타임은 **Java 21 LTS**를 기준으로 한다.
-
-- Spring Boot 3.x 계열은 설치/사용 전제 자체가 **Java 17 이상**이며 Java 21 LTS 기반 운영과 자연스럽게 정합된다.
-- 또한 Spring Framework는 6.x 계열에서 **JDK 17/21(LTS)을 “fully test and support”** 대상으로 명시한다.
-- Spring 공식 문서에서도 Spring Boot 3.5는 **Spring Framework 6.2 기반**으로 유지된다는 점을 언급하여(= 6.x 라인 위에서 동작) Java 21 LTS를 운영 기준으로 가져가는 흐름과 일치한다.
-
-즉, **Java 21 LTS + Spring Boot 3.5.x** 조합은 “Spring이 장기적으로 테스트/지원하는 JDK 라인(LTS)”과 “현행 부트 기준선(3.x)”이 만나는 안정 조합이다.
+- 초기 3.0~3.2 계열 → 전환기, 안정성 보강 단계  
+- 중기 3.3~3.4 계열 → Jakarta/Security/Observability 안정화  
+- 최신 3.5 계열 → Java 21 친화, 동시성/관측/보안 스택 성숙
 
 ---
 
-### 3) 고도화(캐싱/MQ/관측) 생태계 기준선
+## 7. Spring Boot 3.5 선택 근거
 
-QFeed는 향후 다음으로 확장될 가능성이 높다.
+### 1) Java 21 + 동시성 구조 정합성
 
-- Redis 기반 캐싱  
-- 메시지 큐 기반 비동기 처리  
-- 관측(Observability) 강화  
-
-3.5.x는 3.x 내에서도 **최신 기준선**이며, 동시에 “지원 정책 상 장기 운영 축”에 가까워 고도화 도입 시 **라이브러리 호환성과 유지보수성을 가장 안정적으로 가져갈 수 있다.**
+- Virtual Thread, Structured Concurrency 사용 시
+- 최신 Tomcat/Netty/Servlet 컨테이너 튜닝 반영
+- 비동기/SSE/대량 연결 구조에 유리
 
 ---
 
-### ✅ 최종 선택: Spring Boot 3.5.x
+### 2) Spring Security 구조 성숙
 
-QFeed는 장기 운영을 전제로 하며, Java 21 LTS 기반으로 안정적인 기준선을 가져가야 한다.  
-또한 Spring 공식 Support Policy 상 “마지막 마이너 라인”은 Enterprise Support가 장기 제공되는 정책을 가지므로 운영 리스크를 줄이는 선택이 된다.
+- OAuth2 Resource Server 안정화
+- JWT 처리 파이프라인 개선
+- FilterChain, CORS/CSRF 정책 구성 표준화
 
-따라서 메이저 라인은 **Spring Boot 3.x**,  
-그 중에서도 운영/지원 정책과 Java 21 LTS 정합성을 함께 만족하는 **Spring Boot 3.5.x**를 최종 선택한다.
+→ 인증/인가가 핵심인 우리 서비스와 직접 연관
+
+---
+
+### 3) Observability / 운영 친화성
+
+- Actuator / Micrometer / OpenTelemetry 연계 성숙
+- 메트릭, 트레이싱, 헬스체크 기본 내장 구조 강화
+
+→ AI 평가, 워커, 알림 fan-out 구조에서 운영 리스크 감소
+
+---
+
+### 4) 생태계 기준선
+
+- Spring Cloud, Data, Messaging 계열의 기준 버전
+- Kafka, Redis, R2DBC, WebSocket, SSE 연계 안정
+
+→ 메시지 기반 구조 확장에 유리
+
+---
+
+## 8. ✅ 최종 결론
+
+우리 서비스는 실시간 알림, AI 비동기 처리, 메시지 기반 fan-out 구조를 전제로 한다.
+
+이는 단순 CRUD 서버가 아니라,  
+“장기 운영되는 고동시성·비동기 서비스 프레임워크”를 요구한다.
+
+따라서 Jakarta EE 기반 최신 생태계, Java 21 정합성,  
+운영 도구 성숙도가 모두 균형 잡힌
+
+Spring Boot 3.x 중 **Spring Boot 3.5를 표준 프레임워크 버전으로 선택한다.**
+
+---
+
+### 운영 원칙
+
+- Spring Boot 메이저 업그레이드는 서비스 수명 주기 기준 검토
+- 마이너/패치 버전은 보안 패치 중심 주기적 반영
+- Spring Cloud / Security / Data 스택과 동기화 유지
 
 ---
 
