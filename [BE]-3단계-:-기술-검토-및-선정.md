@@ -128,9 +128,9 @@
 
 ---
 
-# Spring Boot 2.x / 3.x / 4.x 검토 (Q-Feed 요구사항 관점)
+# Spring Boot 2.x / 3.x / 4.x 검토
 
-서비스는 “그냥 CRUD API”보다 **플랫폼 성격**이 강합니다.
+우리 서비스는 “그냥 CRUD API”보다 **플랫폼 성격**이 강합니다.
 
 - **비동기 고도화**: AI 피드백/꼬리질문 생성, 알림 발송 → 재시도/타임아웃/대기 작업이 많음
 - **실시간 고도화**: SSE 기반 실시간 알림, 진행 상태(세션/피드백 생성) 전달
@@ -173,8 +173,6 @@
     - 포트폴리오 단위의 null-safety(JSpecify) 등 “대규모 코드베이스 운영”을 겨냥한 변화가 들어옴
 
 ---
-
-## 2) 후보지 별로 “우리 서비스가 어떻게 구현되나”
 
 ### A) Spring Boot 2.7.x
 
@@ -251,7 +249,7 @@
 
 ---
 
-## DB (MySQL-InnoDB vs PostgreSQL)
+## DB (MySQL(InnoDB) vs PostgreSQL)
 
 - DB는 **캐시/메시지 큐의 보조 수단이 아니라, 최종 정합성(Source of Truth)** 역할을 한다.
 - 단순 CRUD 성능보다 **격리 수준, 트랜잭션 의미론, 데이터 모델 표현력**이 중요하다.
@@ -497,12 +495,12 @@ Repeatable Read의 의미적 안정성, Nested Sets 기반 계층 모델, AI 비
 
 **결론**
 
-> 우리 시스템의 전제(Scale-out, 보안, 비동기)에서는 **Remote Cache는 필수**
+> 우리 시스템의 전제(Scale-out, 보안, 비동기)에서는**Remote Cache는 필수**
 > 
 
 ---
 
-### 후보지 A: Memcached로 구현하면
+### 후보지 A: Memcached
 
 Memcached는 “단순 Key-Value 캐시”로 접근하면 설계가 깔끔합니다.
 
@@ -525,7 +523,7 @@ Memcached는 “단순 Key-Value 캐시”로 접근하면 설계가 깔끔합�
 
 ---
 
-### 후보지 B: Redis로 구현하면
+### 후보지 B: Redis
 
 Redis는 캐시를 하면서도 필요하면 “상태/동시성”까지 같은 계층에서 다룰 여지를 줍니다.
 
