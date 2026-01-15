@@ -507,10 +507,10 @@ Q-Feed에서 네트워크 지연은 단순한 성능 이슈에 그치지 않는�
 
 ### **VPC 구조**
 
-```
+
 <img width="641" height="531" alt="VPC구조" src="https://github.com/user-attachments/assets/d45b2a80-9475-4a7a-bc26-791923c456dc" />
 
-```
+
 
 ### **Public Subnet: ALB와 NAT Gateway만 배치**
 
