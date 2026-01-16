@@ -9,7 +9,7 @@
 - [AI Wiki](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/AI-WIKI)
 
 ## 📋 기획
-- [Vision](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/Vision)
+- [[Vision]](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/Vision)
 - [Roadmap](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/로드맵)
 - [[요구사항 정의서]]
 - [[화면 설계서 & 기능 명세서]]
