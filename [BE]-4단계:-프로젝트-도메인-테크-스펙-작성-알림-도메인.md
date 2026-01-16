@@ -717,7 +717,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
 1. [공지사항 발행 API](#공지사항-발행-API)
 2. [알림 목록 조회 API](#알림-목록-조회-API)
 3. [알림 읽음 처리 API](#알림-읽음-처리-API)
-4. [알림 수신 설정 조회/변경 API](#알림-수신-설정-조회-변경-API)
+4. [알림 수신 설정 조회/변경 API](#알림-수신-설정-조회-및-변경-API)
 
 ---
 
@@ -885,7 +885,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
     - **설계 특이점**
         - **애플리케이션 로직 단순화:** 사전 SELECT 없이 UPDATE 한 번으로 처리 가능.
 
-### **알림 수신 설정 조회/변경 API**
+### **알림 수신 설정 조회 및 변경 API**
 
 - **API 명세:**
     - GET /api/v1/notifications/preferences
