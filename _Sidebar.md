@@ -24,8 +24,7 @@
 - [[커밋 컨벤션]]
 
 ## :mirror: 회고
-- [[기획 단계 회고]]
-- [설계 단계 회고](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%EC%84%A4%EA%B3%84-%EB%8B%A8%EA%B3%84-KPT-%ED%9A%8C%EA%B3%A0)
+- [기획 및 설계 회고](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%EA%B8%B0%ED%9A%8D-%EB%B0%8F-%EC%84%A4%EA%B3%84-%EB%8B%A8%EA%B3%84-KPT-%ED%9A%8C%EA%B3%A0)
 - [[V1 마일스톤 회고]]
 - [[V2 마일스톤 회고]]
 - [[V3 마일스톤 회고]]
