@@ -1,1 +1,2 @@
-.
+## 공통 도메인
+### [알림 도메인](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/%5BBE%5D-4%EB%8B%A8%EA%B3%84:-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99-%EC%9E%91%EC%84%B1-%EC%95%8C%EB%A6%BC-%EB%8F%84%EB%A9%94%EC%9D%B8)
