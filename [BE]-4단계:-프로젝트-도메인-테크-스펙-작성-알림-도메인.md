@@ -714,11 +714,10 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
 ## **API 명세 (API Specifications)**
 
 - **목차:**
-1. [공지사항 발행 API](https://www.notion.so/BE-2e84cff7232680d4b8f0cf1e86ee75c3?pvs=21)
-2. [알림 목록 조회 API](https://www.notion.so/BE-2e84cff7232680d4b8f0cf1e86ee75c3?pvs=21)
-3. [알림 읽음 처리 API](https://www.notion.so/BE-2e84cff7232680d4b8f0cf1e86ee75c3?pvs=21)
-4. [알림 수신 설정 조회/변경 API](https://www.notion.so/BE-2e84cff7232680d4b8f0cf1e86ee75c3?pvs=21)
-5. [디바이스 토큰 등록 API](https://www.notion.so/BE-2e84cff7232680d4b8f0cf1e86ee75c3?pvs=21) (필요 여부❓)
+1. [공지사항 발행 API](###공지사항 발행 API)
+2. [알림 목록 조회 API](###알림 목록 조회 API)
+3. [알림 읽음 처리 API](###알림 읽음 처리 API)
+4. [알림 수신 설정 조회/변경 API](###알림 수신 설정 조회/변경 API)
 
 ---
 
@@ -954,12 +953,6 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
         - Upsert를 사용하면 “조회 후 분기(SELECT → INSERT/UPDATE)” 대비
             - 쿼리 수 감소, 경쟁 조건(race condition) 감소, 구현 단순화
         - UNIQUE 키 기반으로 동시 요청에도 최종 상태를 일관되게 유지할 수 있다.
-
-### **디바이스 토큰 등록 API**
-
-- **API 명세:**
-- **권한 :**
-- **구현 상세 :**
 
 ## **사용 기술**
 
