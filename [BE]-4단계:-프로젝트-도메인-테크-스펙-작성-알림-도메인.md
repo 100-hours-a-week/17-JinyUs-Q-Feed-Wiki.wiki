@@ -56,6 +56,64 @@
 
 # **설계 및 기술 자료 (Architecture and Technical Documentation)**
 
+## 추상화 클래스 다이어그램
+
+```mermaid
+classDiagram
+  class NoticeController {
+    +publishNotice(request): ApiResponse~NoticePublishResponse~
+  }
+
+  class NoticePublishApplicationService {
+    +publish(noticeId, request): NoticePublishResult
+  }
+
+  class CampaignDomainService {
+    +createCampaignForNotice(noticeId, targetUsers, scheduledAt): Campaign
+    +transitionStatus(campaign, nextStatus)
+  }
+
+  class TargetUserResolver {
+    +resolve(targetUsers): List~AccountId~
+  }
+
+  class NoticeRepository
+  class CampaignRepository
+  class NotificationRepository
+  class UserNotificationPrefRepository
+  class UserDeviceRepository
+  class NotificationTargetRepository
+
+  class Notice
+  class Campaign
+  class Notification
+
+  NoticeController --> NoticePublishApplicationService
+  NoticePublishApplicationService --> CampaignDomainService
+  NoticePublishApplicationService --> TargetUserResolver
+
+  NoticePublishApplicationService --> NoticeRepository
+  NoticePublishApplicationService --> CampaignRepository
+  NoticePublishApplicationService --> NotificationRepository
+  NoticePublishApplicationService --> UserNotificationPrefRepository
+  NoticePublishApplicationService --> UserDeviceRepository
+  NoticePublishApplicationService --> NotificationTargetRepository
+
+```
+
+**구현 상세 :**
+
+- `NoticeController`는 요청을 DTO로 역직렬화하고, **형식 검증(Bean Validation)** 후 Application Service로 위임한다.
+- `NoticePublishApplicationService`는 유스케이스 오케스트레이션을 담당하며
+    - 공지 상태 검증(DRAFT인지)
+    - 캠페인 생성(중복키 방지)
+    - 템플릿 조회 및 Notification 생성
+    - 대상자 산정(`TargetUserResolver`)
+    - 통계값(`total_targets`) 산정
+    - 상태 결정(즉시 발송이면 RUNNING, 예약이면 READY) 를 수행한다.
+- `CampaignDomainService`는 캠페인 생성 규칙 및 상태 전이 규칙을 캡슐화
+    - “READY → RUNNING → COMPLETED / FAILED” 같은 전이의 무결성을 보장한다.
+
 ## **데이터베이스 스키마 (ERD)**
 
 - **주요 테이블 예시:**
@@ -717,7 +775,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
 1. [공지사항 발행 API](#공지사항-발행-API)
 2. [알림 목록 조회 API](#알림-목록-조회-API)
 3. [알림 읽음 처리 API](#알림-읽음-처리-API)
-4. [알림 수신 설정 조회/변경 API](#알림-수신-설정-조회-및-변경-API)
+4. [알림 수신 설정 조회 및 변경 API](#알림-수신-설정-조회-및-변경-API)
 
 ---
 
@@ -733,6 +791,27 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
         }
         ```
         
+        - **구현 상세 :**
+            - **요청 (Request Body):**
+                - `scheduled_at`: `OffsetDateTime` (Optional)
+                    - 즉시 발송이면 미전달(Null)
+                    - **JSON 예시가 `"2026-02-01T10:00:00Z"`(UTC Zulu)** 이므로, `LocalDateTime`보다 `OffsetDateTime`이 안전
+                - `target_users`: `TargetUsersType` (Enum, Required)
+                    - 허용 값: `ALL`, `ACTIVE`, `INACTIVE_D3`
+            - **설계 이유:**
+                - `LocalDateTime`은 타임존 정보가 없어 `"Z"` 입력을 받는 순간 의미가 손실될 수 있다.
+                - API 계약이 ISO-8601 + timezone(‘Z’)를 포함하므로 `OffsetDateTime`이 계약과 1:1 매핑된다.
+        
+        ```java
+        public record NoticePublishRequest(
+            OffsetDateTime scheduledAt,          // Optional
+            TargetUsersType targetUsers          // Required
+        ) {}
+        
+        ```
+        
+        > 만약 내부 저장/스케줄러가 “서버 로컬 시간(KST)” 기준이라면, DTO는 OffsetDateTime, 서비스에서 scheduledAt.toInstant() 또는 ZonedDateTime으로 변환 후 저장하는 방식을 권장.
+        > 
     - Response
         
         ```json
@@ -746,6 +825,51 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
         }
         ```
         
+        - **구현 상세 :**
+            - **응답 (Response Body):**
+                - `campaign_id`: `Long`
+                - `total_targets`: `Long`
+                - `status`: `CampaignStatus` (Enum)
+        
+        ```java
+        public record NoticePublishResponse(
+        long campaignId,
+        long totalTargets,
+            CampaignStatus status
+        ) {}
+        ```
+        
+        ---
+        
+    - Enum 정의
+        
+        ```java
+        public enum TargetUsersType {
+            ALL,
+            ACTIVE,
+            INACTIVE_D3
+        }
+        
+        public enum CampaignStatus {
+            SCHEDULED,
+            READY,
+            RUNNING,
+            COMPLETED,
+            FAILED
+        }
+        ```
+        
+    - Validation 정의
+        - **구현 상세 :**
+            - **DTO(Bean Validation):** “요청 형식/범위” 검증
+                - `target_users` 필수
+            - **Service:** “유스케이스 규칙” 검증 + 분기
+                - `scheduled_at` 과거 불가
+                - `scheduled_at`이 null이면 즉시 발송 → `RUNNING`
+                - `scheduled_at`이 존재하면 예약 발송 → `READY` (또는 `SCHEDULED`를 상태로 분리할지 결정)
+                - target_users에 따라 대상자 산정 로직 호출
+            - **Domain(Entity/VO):** “불변 조건(invariant)” 강제
+                - Campaign 생성 시 key 규칙/상태 전이 규칙 등
 - **권한 :**
     - 관리자 권한(`isAdminUser`)
 - **구현 상세 :**
@@ -775,7 +899,8 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
         - **원자적 처리 범위 (ACID 보장):**
             - NOTICE, CAMPAIGN, NOTIFICATION, USER_NOTIFICATION
         - **비원자 처리 범위 (비동기):**
-            - NOTIFICATION_TARGET 생성 → Kafka 이벤트 발행 → 실제 푸시 전송
+            - NOTIFICATION_TARGET 생성 → CAMPAIGN 기반 Kafka 이벤트 발행 → 실제 푸시 전송
+                - 이벤트 발행 시간은 `scheduled_at` 시간으로 진행
         - 상세 설명
             - 다음 작업은 **단일 트랜잭션**으로 처리:
                 - NOTICE 상태 변경 / CAMPAIGN, NOTIFICATION, USER_NOTIFICATION 생성
@@ -785,6 +910,17 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
 ### **알림 목록 조회 API**
 
 - **API 명세:** `GET /api/v1/notifications`
+    - Request Query String (선택)
+        - **구현 상세 :**
+            - **요청 (Query String):**
+                - `is_read`: `Boolean` (Optional)
+                    - 미전달 시 전체 조회
+                    - 전달 시 읽음/안읽음 필터링
+                - `limit`: `Integer` (Optional)
+                    - 기본값 20
+                    - 최대값 100 (초과 시 400 또는 서버에서 100으로 clamp 중 택1)
+                - `offset`: `Integer` (Optional)
+                    - 기본값 0
     - Response
         
         ```json
@@ -794,7 +930,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
             "timestamp": "2026-01-12T10:40:00Z",
             "notifications": [
               {
-                "id": "notif-001",
+                "id": "1",
                 "type": "FEEDBACK_READY",
                 "title": "피드백이 준비되었습니다",
                 "message": "프로세스와 스레드 질문에 대한 AI 피드백이 준비되었습니다",
@@ -805,7 +941,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
                 "createdAt": "2026-01-12T10:36:00Z"
               },
               {
-                "id": "notif-002",
+                "id": "2",
                 "type": "DAILY_CHALLENGE",
                 "title": "오늘의 문제를 풀어보세요",
                 "message": "새로운 CS 기초 문제가 추가되었습니다",
@@ -816,7 +952,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
                 "createdAt": "2026-01-12T09:00:00Z"
               },
               {
-                "id": "notif-003",
+                "id": "3",
                 "type": "SESSION_COMPLETED",
                 "title": "면접 세션이 완료되었습니다",
                 "message": "시스템 디자인 답변에 대한 분석이 완료되었습니다",
@@ -838,6 +974,79 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
         }
         ```
         
+        **구현 상세 :**
+        
+        - **응답 (Response Body):**
+            - `message`: `String`
+            - `data.timestamp`: `OffsetDateTime`
+                - `"2026-01-12T10:40:00Z"` 형태(UTC Offset 포함)이므로 `LocalDateTime` 대신 `OffsetDateTime` 사용
+            - `data.notifications`: `List<NotificationItemDto>`
+            - `data.unreadCount`: `int`
+            - `data.pagination.total`: `int`
+            - `data.pagination.limit`: `int`
+            - `data.pagination.offset`: `int`
+            - `data.pagination.has_more`: `boolean`
+            
+            ```java
+            public record NotificationListResponse(
+                OffsetDateTime timestamp,
+                List<NotificationItemDto> notifications,
+                int unreadCount,
+                PaginationDto pagination
+            ) {}
+            
+            public record NotificationItemDto(
+                Long id,
+                NotificationType type,
+                String title,
+                String message,
+                String relatedId,
+                RelatedType relatedType,
+                String deepLink,
+                boolean isRead,
+                OffsetDateTime createdAt
+            ) {}
+            
+            public record PaginationDto(
+                int total,
+                int limit,
+                int offset,
+                boolean hasMore
+            ) {}
+            
+            ```
+            
+    - Enum 정의
+        
+        ```java
+        public enum NotificationType {
+            FEEDBACK_READY,
+            DAILY_CHALLENGE,
+            SESSION_COMPLETED
+        }
+        
+        public enum RelatedType {
+            ANSWER,
+            QUESTION,
+            SESSION
+        }
+        ```
+        
+    - Validation 정의
+        
+        **구현 상세 :**
+        
+        - **DTO(Bean Validation):** “요청 형식/범위” 검증
+            - `limit`: 1 이상, 100 이하
+            - `offset`: 0 이상
+            - `is_read`: Boolean만 허용(문자/기타 값이면 400)
+        - **Service:** “유스케이스 규칙” 검증 + 기본값 보정
+            - `limit` 미전달 시 기본값 20 적용
+            - `offset` 미전달 시 기본값 0 적용
+            - (운영 정책) 과도한 `offset` 요청 제한이 필요하면 서비스에서 차단
+        - **Domain(Entity/VO):** “불변 조건(invariant)” 강제
+            - Notification 도메인의 `type`, `relatedType`, `deepLink` 규칙은 생성/저장 시점에 도메인에서 보장
+            - 본 API는 조회 전용이므로 도메인 상태 변경 검증은 최소화
 - **권한 :**
     - 로그인 사용자 (`IsAuthenticatedUser`) : 자신의 알림 목록만 조회
 - **구현 상세 :**
@@ -862,6 +1071,45 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
 ### **알림 읽음 처리 API**
 
 - **API 명세:** `PATCH /api/v1/notifications/{notification_id}`
+    - Path Variable
+        - **구현 상세 :**
+            - **요청 (Path Variable):**
+                - `notification_id`: `Long`
+                    - `USER_NOTIFICATION.user_noti_id` 식별자
+    - Response
+        
+        ```json
+        {
+          "success": true,
+          "data": {
+            "id": "1",
+            "isRead": true,
+            "deepLink": "/answers/answer-001/feedback",
+            "updatedAt": "2026-01-12T10:45:00Z"
+          },
+          "timestamp": "2026-01-12T10:45:00Z"
+        }
+        ```
+        
+        **구현 상세 :**
+        
+        - **응답 (Response Body):**
+            - `success`: `boolean`
+            - `data.id`: Long
+                - `USER_NOTIFICATION.user_noti_id` 식별자
+            - `data.isRead`: `boolean`
+            - `data.deepLink`: `String`
+            - `data.updatedAt`: `OffsetDateTime`
+                - `"2026-01-12T10:45:00Z"` 형태이므로 `OffsetDateTime` 사용
+            - `timestamp`: `OffsetDateTime`
+    - Validation 정의
+        - **구현 상세 :**
+            - **DTO(Bean Validation):** “요청 형식/범위” 검증
+                - `notification_id`는 양수(>0)만 허용
+            - **Service:** “유스케이스 규칙” 검증 + 결과 해석
+                - 업데이트 결과 row count로 “정상 처리 / 이미 처리됨 / 권한 없음 / 존재하지 않음”을 구분
+            - **Domain(Entity/VO):** “불변 조건(invariant)” 강제
+                - 읽음 처리 자체는 도메인 불변조건 위반 가능성이 낮으며 본 API는 단일 상태 플래그 변경이므로 도메인 검증은 최소화
 - **권한 :**
     - 로그인 사용자 (`IsAuthenticatedUser`) : 자신의 알림만 읽음 처리
 - **구현 상세 :**
@@ -878,6 +1126,7 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
     - 영향받은 row 수를 기준으로 처리 결과 판단.
         - 1건 업데이트: 정상적으로 읽음 처리됨.
         - 0건 업데이트: 이미 읽음 처리된 알림이거나 존재하지 않거나 본인 소유가 아닌 알림
+            - **정책:** 존재하지 않음은 404, 소유권 위반은 403, 이미 읽음은 200
     - 읽음 처리 완료 시 갱신된 알림 상태를 응답으로 반환
     - **동시성 제어**
         - Optimistic Lock 불필요 (읽음 처리는 멱등성 보장)
@@ -913,6 +1162,26 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
             }
             ```
             
+            **구현 상세 :**
+            
+            - **응답 (Response Body):**
+                - `message`: `String`
+                - `data.preferences`: `List<NotificationPreferenceDto>`
+                    - `type`: `NotificationPreferenceType` (Enum)
+                    - `enabled`: `boolean`
+                
+                ```java
+                public record NotificationPreferencesResponse(
+                    List<NotificationPreferenceDto> preferences
+                ) {}
+                
+                public record NotificationPreferenceDto(
+                    NotificationPreferenceType type,
+                    boolean enabled
+                ) {}
+                
+                ```
+                
     - PUT /api/v1/notifications/preferences
         - Request Body
             
@@ -925,6 +1194,15 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
             }
             ```
             
+            **구현 상세 :**
+            
+            - **요청 (Request Body):**
+                - `preferences.type`: `NotificationPreferenceType` (Enum, Required)
+                    - 허용 값: `NOTICE`, `REVISIT`, `ANSWER_FEEDBACK`
+                - `preferences.enabled`: `Boolean` (Required)
+            - **설계 이유:**
+                - 수신 설정은 “특정 타입 1건을 토글”하는 유스케이스가 명확하므로, 단건 갱신 payload로 단순화한다.
+                - 타입은 문자열이지만 계약 안정성을 위해 Enum으로 고정한다.
         - Response
             
             ```json
@@ -934,6 +1212,30 @@ NOTIFICATION_TEMPLATE 삭제 (noti_template_id)
             }
             ```
             
+        - Enum 정의
+            
+            ```java
+            public enum NotificationPreferenceType {
+                NOTICE,
+                REVISIT,
+                ANSWER_FEEDBACK
+            }
+            ```
+            
+        - Validation 정의
+            
+            **구현 상세 :**
+            
+            - **DTO(Bean Validation):** “요청 형식/필수값” 검증
+                - `preferences` 객체 필수
+                - `preferences.type` 필수(Enum)
+                - `preferences.enabled` 필수(Boolean)
+            - **Service:** “유스케이스 규칙” 검증 + 영속화
+                - 인증된 사용자(`account_id`) 기준으로만 갱신 수행
+                - (정책) 미정의 타입 요청은 400 처리
+            - **Domain(Entity/VO):** “불변 조건(invariant)” 강제
+                - `USER_NOTIFICATION_PREF`는 `(account_id, noti_pref_type_cd)` 조합이 유일해야 함(UNIQUE)
+                - enabled 값은 마지막 요청이 최종 상태가 되도록 도메인 모델은 “현재 상태”만 유지
 - **권한 :** 로그인 사용자 (`IsAuthenticatedUser`): 자신의 알림 설정만 조회/변경 가능
 - **구현 상세 :**
     - **처리 로직:**
@@ -1086,16 +1388,7 @@ FCM 응답별 처리:
 - 모든 쓰기 API는 UPSERT 패턴 또는 UNIQUE 제약 활용
 - Kafka Consumer는 offset commit 전략 (at-least-once)
 
-# **함께 논의하고 싶은 내용 (Open Questions) (Optional)**
-
-<aside>
-💡
-
-**🤔 이 섹션은 왜 필요한가요?**
-
-- 설계나 구현 과정에서 아직 결정되지 않았거나, 다른 팀/동료의 의견이 필요한 부분을 명시합니다.
-- 협업을 촉진하고, 기술적인 결정에 대한 합의를 이끌어내는 데 도움을 줍니다.
-</aside>
+# **함께 논의하고 싶은 내용 (Open Questions)**
 
 ### 1. 메시지 큐 선택
 
@@ -1142,7 +1435,7 @@ FCM 응답별 처리:
 - 통계 목적으로 장기 보관 필요 여부
 - 아카이빙 전략 (S3로 이동)
 
-# **용어 정의 (Glossary) (Optional)**
+# **용어 정의 (Glossary)**
 
 ### 알림 타입 (Notification Type)
 
@@ -1162,6 +1455,7 @@ FCM 응답별 처리:
 
 **CAMPAIGN**:
 
+- **SCHEDULED**: 발송 스케줄 예약
 - **READY**: 실행 대기 중
 - **RUNNING**: 팬아웃 진행 중
 - **COMPLETED**: 발송 완료
