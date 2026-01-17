@@ -1,5 +1,7 @@
 ## 스프린트 백로그
 
+# Full Stack
+
 ## Claude.kim (김정민) 담당
 
 ### BE
