@@ -483,20 +483,19 @@ public class FeedbackDomainService {
 
 ```mermaid
 erDiagram
-    USER_ACCOUNT ||--|{ PRACTICE_SESSION : "1:N"
-    PRACTICE_SESSION ||--|{ ANSWER : "1:N"
+    USER_ACCOUNT ||--|{ ANSWER_SESSION : "1:N"
     QUESTION ||--|{ ANSWER : "1:N"
     QUESTION ||--|{ QUESTION_HIER : "1:N"
-    QUESTION_CATEGORY ||--|{ QUESTION : "1:N"
     ANSWER ||--|{ ANSWER_METRIC : "1:N"
     ANSWER ||--|{ ANSWER_HASHTAG : "1:N"
     METRIC ||--|{ ANSWER_METRIC : "1:N"
     HASHTAG ||--|{ ANSWER_HASHTAG : "1:N"
+
 ```
 
 | 테이블명 | 역할 | 주요 컬럼 |
 | --- | --- | --- |
-| **PRACTICE_SESSION** | 세션 관리 (메인 질문 + 꼬리질문 그룹핑) | answer_session_id (UUID), account_id, answer_session_mode, answer_session_status, answer_session_current_depth |
+| **ANSWER_SESSION** | 세션 관리 (메인 질문 + 꼬리질문 그룹핑) | answer_session_id (UUID), account_id, answer_session_mode, answer_session_status, answer_session_current_depth |
 | **ANSWER** | 답변 저장 (텍스트, AI 피드백) | answer_id, question_id, account_id, answer_content, answer_ai_feedback |
 | **ANSWER_METRIC** | 평가 지표별 점수 | answer_id, metric_id, answer_metric_score (0-100) |
 | **QUESTION** | 질문 정보 | question_id, question_category_id, question_title |
@@ -505,158 +504,153 @@ erDiagram
 
 ## **DDL (Data Definition Language)**
 
-### PRACTICE_SESSION 테이블
-
-```sql
--- ============================================================================
--- PRACTICE_SESSION: 면접 세션 관리
--- ============================================================================
-CREATE TABLE PRACTICE_SESSION (
-    -- PK (UUID)
-    answer_session_id VARCHAR(50) PRIMARY KEY,
-
-    -- FK
-    account_id BIGINT NOT NULL,
-
-    -- 비즈니스 컬럼
-    answer_session_mode VARCHAR(20) NOT NULL DEFAULT 'REAL_INTERVIEW',
-    answer_session_status VARCHAR(20) NOT NULL DEFAULT 'READY',
-    answer_session_current_depth INT NOT NULL DEFAULT 1,
-
-    -- 메타데이터
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP,
-
-    -- 제약조건
-    CONSTRAINT chk_session_mode CHECK (answer_session_mode IN (
-        'PRACTICE_INTERVIEW', 'REAL_INTERVIEW', 'PORTFOLIO_INTERVIEW'
-    )),
-    CONSTRAINT chk_session_status CHECK (answer_session_status IN (
-        'READY', 'IN_PROGRESS', 'COMPLETED', 'CANCELED', 'TIMEOUT'
-    )),
-    CONSTRAINT chk_session_depth CHECK (answer_session_current_depth BETWEEN 1 AND 3)
-);
-
-COMMENT ON TABLE PRACTICE_SESSION IS '면접 세션 관리 (메인 질문 + 꼬리질문 그룹핑)';
-COMMENT ON COLUMN PRACTICE_SESSION.answer_session_id IS '세션 UUID (PK, API URL 노출용)';
-COMMENT ON COLUMN PRACTICE_SESSION.account_id IS '사용자 식별자 (FK: USER_ACCOUNT)';
-COMMENT ON COLUMN PRACTICE_SESSION.answer_session_mode IS '세션 모드: PRACTICE_INTERVIEW/REAL_INTERVIEW/PORTFOLIO_INTERVIEW';
-COMMENT ON COLUMN PRACTICE_SESSION.answer_session_status IS '세션 상태: READY/IN_PROGRESS/COMPLETED/CANCELED/TIMEOUT';
-COMMENT ON COLUMN PRACTICE_SESSION.answer_session_current_depth IS '현재 질문 depth (1=메인, 2=1차꼬리, 3=2차꼬리)';
-```
-
-### ANSWER 테이블
-
-```sql
--- ============================================================================
--- ANSWER: 사용자 답변 저장
--- ============================================================================
-CREATE TABLE ANSWER (
-    -- PK
-    answer_id BIGSERIAL PRIMARY KEY,
-
-    -- FK
-    question_id BIGINT NOT NULL,
-    account_id BIGINT NOT NULL,
-    answer_session_id VARCHAR(50),
-
-    -- 비즈니스 컬럼
-    answer_content TEXT,
-    answer_ai_feedback TEXT,
-
-    -- 메타데이터
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP,
-    deleted_at TIMESTAMP
-);
-
-COMMENT ON TABLE ANSWER IS '사용자 면접 답변 저장';
-COMMENT ON COLUMN ANSWER.answer_id IS '답변 식별자 (PK)';
-COMMENT ON COLUMN ANSWER.question_id IS '질문 식별자 (FK: QUESTION)';
-COMMENT ON COLUMN ANSWER.account_id IS '사용자 식별자 (FK: USER_ACCOUNT)';
-COMMENT ON COLUMN ANSWER.answer_session_id IS '세션 식별자 (FK: PRACTICE_SESSION, NULL=독립 답변)';
-COMMENT ON COLUMN ANSWER.answer_content IS '답변 내용 (TEXT)';
-COMMENT ON COLUMN ANSWER.answer_ai_feedback IS 'AI 생성 피드백 (TEXT)';
-COMMENT ON COLUMN ANSWER.deleted_at IS '삭제 일시 (Soft Delete)';
-```
-
-### ANSWER_METRIC 테이블
-
-```sql
--- ============================================================================
--- ANSWER_METRIC: 답변 평가 점수 (N:M 관계)
--- ============================================================================
-CREATE TABLE ANSWER_METRIC (
-    -- 복합 PK
-    answer_id BIGINT NOT NULL,
-    metric_id BIGINT NOT NULL,
-
-    -- 비즈니스 컬럼
-    answer_metric_score INT NOT NULL,
-
-    -- 메타데이터
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP,
-
-    -- 제약조건
-    PRIMARY KEY (answer_id, metric_id),
-    CONSTRAINT chk_metric_score CHECK (answer_metric_score BETWEEN 0 AND 100)
-);
-
-COMMENT ON TABLE ANSWER_METRIC IS '답변 평가 지표별 점수';
-COMMENT ON COLUMN ANSWER_METRIC.answer_id IS '답변 식별자 (FK: ANSWER)';
-COMMENT ON COLUMN ANSWER_METRIC.metric_id IS '평가 지표 식별자 (FK: METRIC)';
-COMMENT ON COLUMN ANSWER_METRIC.answer_metric_score IS '평가 점수 (0-100)';
-```
-
-### Index DDL
-
-```sql
--- ============================================================================
--- PRACTICE_SESSION 인덱스
--- ============================================================================
-CREATE INDEX idx_session_account_status
-ON PRACTICE_SESSION (account_id, answer_session_status);
-
-CREATE INDEX idx_session_status_updated
-ON PRACTICE_SESSION (answer_session_status, updated_at);
-
--- ============================================================================
--- ANSWER 인덱스
--- ============================================================================
-CREATE INDEX idx_answer_question
-ON ANSWER (question_id);
-
-CREATE INDEX idx_answer_account
-ON ANSWER (account_id);
-
-CREATE INDEX idx_answer_session
-ON ANSWER (answer_session_id);
-
-CREATE INDEX idx_answer_account_question
-ON ANSWER (account_id, question_id);
-
-CREATE INDEX idx_answer_created
-ON ANSWER (created_at);
-
-CREATE INDEX idx_answer_deleted
-ON ANSWER (deleted_at);
-
-CREATE INDEX idx_answer_account_created
-ON ANSWER (account_id, created_at, deleted_at);
-
--- ============================================================================
--- ANSWER_METRIC 인덱스
--- ============================================================================
-CREATE INDEX idx_answer_metric_metric
-ON ANSWER_METRIC (metric_id);
-
-CREATE INDEX idx_answer_metric_score
-ON ANSWER_METRIC (answer_metric_score);
-
-CREATE INDEX idx_answer_metric_answer_score
-ON ANSWER_METRIC (answer_id, answer_metric_score);
-```
+- 테이블 DDL
+    
+    ```sql
+    -- ============================================================================
+    -- ANSWER_SESSION: 면접 세션 관리
+    -- ============================================================================
+    CREATE TABLE ANSWER_SESSION (
+        -- PK (UUID)
+        answer_session_id VARCHAR(50) PRIMARY KEY,
+    
+        -- FK
+        account_id BIGINT NOT NULL,
+    
+        -- 비즈니스 컬럼
+        answer_session_mode VARCHAR(20) NOT NULL DEFAULT 'REAL_INTERVIEW',
+        answer_session_status VARCHAR(20) NOT NULL DEFAULT 'READY',
+        answer_session_current_depth INT NOT NULL DEFAULT 1,
+    
+        -- 메타데이터
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP,
+    
+        -- 제약조건
+        CONSTRAINT chk_session_mode CHECK (answer_session_mode IN (
+            'PRACTICE_INTERVIEW', 'REAL_INTERVIEW', 'PORTFOLIO_INTERVIEW'
+        )),
+        CONSTRAINT chk_session_status CHECK (answer_session_status IN (
+            'READY', 'IN_PROGRESS', 'COMPLETED', 'TIMEOUT'
+        )),
+        CONSTRAINT chk_session_depth CHECK (answer_session_current_depth BETWEEN 1 AND 3)
+    );
+    
+    COMMENT ON TABLE ANSWER_SESSION IS '면접 세션 관리 (메인 질문 + 꼬리질문 그룹핑)';
+    COMMENT ON COLUMN ANSWER_SESSION.answer_session_id IS '세션 UUID (PK, API URL 노출용)';
+    COMMENT ON COLUMN ANSWER_SESSION.account_id IS '사용자 식별자 (FK: USER_ACCOUNT)';
+    COMMENT ON COLUMN ANSWER_SESSION.answer_session_mode IS '세션 모드: PRACTICE_INTERVIEW/REAL_INTERVIEW/PORTFOLIO_INTERVIEW';
+    COMMENT ON COLUMN ANSWER_SESSION.answer_session_status IS '세션 상태: READY/IN_PROGRESS/COMPLETED/TIMEOUT';
+    COMMENT ON COLUMN ANSWER_SESSION.answer_session_current_depth IS '현재 질문 depth (1=메인, 2=1차꼬리, 3=2차꼬리)';
+    
+    -- ============================================================================
+    -- ANSWER: 사용자 답변 저장
+    -- ============================================================================
+    CREATE TABLE ANSWER (
+        -- PK
+        answer_id BIGSERIAL PRIMARY KEY,
+    
+        -- FK
+        question_id BIGINT NOT NULL,
+        account_id BIGINT NOT NULL,
+        answer_session_id VARCHAR(50),
+    
+        -- 비즈니스 컬럼
+        answer_content TEXT,
+        answer_ai_feedback TEXT,
+    
+        -- 메타데이터
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP,
+        deleted_at TIMESTAMP
+    );
+    
+    COMMENT ON TABLE ANSWER IS '사용자 면접 답변 저장';
+    COMMENT ON COLUMN ANSWER.answer_id IS '답변 식별자 (PK)';
+    COMMENT ON COLUMN ANSWER.question_id IS '질문 식별자 (FK: QUESTION)';
+    COMMENT ON COLUMN ANSWER.account_id IS '사용자 식별자 (FK: USER_ACCOUNT)';
+    COMMENT ON COLUMN ANSWER.answer_session_id IS '세션 식별자 (FK: ANSWER_SESSION, NULL=독립 답변)';
+    COMMENT ON COLUMN ANSWER.answer_content IS '답변 내용 (TEXT)';
+    COMMENT ON COLUMN ANSWER.answer_ai_feedback IS 'AI 생성 피드백 (TEXT)';
+    COMMENT ON COLUMN ANSWER.deleted_at IS '삭제 일시 (Soft Delete)';
+    
+    -- ============================================================================
+    -- ANSWER_METRIC: 답변 평가 점수 (N:M 관계)
+    -- ============================================================================
+    CREATE TABLE ANSWER_METRIC (
+        -- 복합 PK
+        answer_id BIGINT NOT NULL,
+        metric_id BIGINT NOT NULL,
+    
+        -- 비즈니스 컬럼
+        answer_metric_score INT NOT NULL,
+    
+        -- 메타데이터
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP,
+    
+        -- 제약조건
+        PRIMARY KEY (answer_id, metric_id),
+        CONSTRAINT chk_metric_score CHECK (answer_metric_score BETWEEN 0 AND 100)
+    );
+    
+    COMMENT ON TABLE ANSWER_METRIC IS '답변 평가 지표별 점수';
+    COMMENT ON COLUMN ANSWER_METRIC.answer_id IS '답변 식별자 (FK: ANSWER)';
+    COMMENT ON COLUMN ANSWER_METRIC.metric_id IS '평가 지표 식별자 (FK: METRIC)';
+    COMMENT ON COLUMN ANSWER_METRIC.answer_metric_score IS '평가 점수 (0-100)';
+    
+    ```
+    
+- Index DDL
+    
+    ```sql
+    -- ============================================================================
+    -- ANSWER_SESSION 인덱스
+    -- ============================================================================
+    CREATE INDEX idx_session_account_status
+    ON ANSWER_SESSION (account_id, answer_session_status);
+    
+    CREATE INDEX idx_session_status_updated
+    ON ANSWER_SESSION (answer_session_status, updated_at);
+    
+    -- ============================================================================
+    -- ANSWER 인덱스
+    -- ============================================================================
+    CREATE INDEX idx_answer_question
+    ON ANSWER (question_id);
+    
+    CREATE INDEX idx_answer_account
+    ON ANSWER (account_id);
+    
+    CREATE INDEX idx_answer_session
+    ON ANSWER (answer_session_id);
+    
+    CREATE INDEX idx_answer_account_question
+    ON ANSWER (account_id, question_id);
+    
+    CREATE INDEX idx_answer_created
+    ON ANSWER (created_at);
+    
+    CREATE INDEX idx_answer_deleted
+    ON ANSWER (deleted_at);
+    
+    CREATE INDEX idx_answer_account_created
+    ON ANSWER (account_id, created_at, deleted_at);
+    
+    -- ============================================================================
+    -- ANSWER_METRIC 인덱스
+    -- ============================================================================
+    CREATE INDEX idx_answer_metric_metric
+    ON ANSWER_METRIC (metric_id);
+    
+    CREATE INDEX idx_answer_metric_score
+    ON ANSWER_METRIC (answer_metric_score);
+    
+    CREATE INDEX idx_answer_metric_answer_score
+    ON ANSWER_METRIC (answer_id, answer_metric_score);
+    
+    ```
+    
 
 ## CASCADE 구현 요약
 
@@ -664,7 +658,7 @@ ON ANSWER_METRIC (answer_id, answer_metric_score);
 
 ```mermaid
 graph TD
-    PS[PRACTICE_SESSION 삭제]
+    PS[ANSWER_SESSION 삭제]
 
     subgraph "답변 CASCADE"
         AN[ANSWER<br/>CASCADE]
@@ -680,6 +674,7 @@ graph TD
     style AN fill:#ffa8a8
     style AM fill:#ffd8a8
     style AH fill:#ffd8a8
+
 ```
 
 ### 2. 사용자 탈퇴 체인
@@ -689,14 +684,14 @@ graph TD
     UA[USER_ACCOUNT 삭제<br/>Application 처리]
 
     subgraph "세션 시스템"
-        PS[PRACTICE_SESSION<br/>CASCADE]
+        PS[ANSWER_SESSION<br/>CASCADE]
         AN[ANSWER<br/>CASCADE]
         AM[ANSWER_METRIC<br/>CASCADE]
         AH[ANSWER_HASHTAG<br/>CASCADE]
     end
 
     UA --> PS
-    PS --> AN
+    UA --> AN
     AN --> AM
     AN --> AH
 
@@ -705,13 +700,14 @@ graph TD
     style AN fill:#ffa8a8
     style AM fill:#ffd8a8
     style AH fill:#ffd8a8
+
 ```
 
 ### 영향 분석
 
 | 삭제 대상 | 예상 건수 (세션 1개 기준) | 영향도 |
 | --- | --- | --- |
-| PRACTICE_SESSION | 1개 | 저 |
+| ANSWER_SESSION | 1개 | 저 |
 | ANSWER | 3~10개 (메인 + 꼬리질문) | 중 |
 | ANSWER_METRIC | 15~50개 (답변당 5개 지표) | 고 |
 | ANSWER_HASHTAG | 10~30개 | 중 |
@@ -719,7 +715,7 @@ graph TD
 **주의사항**:
 
 - 세션 삭제는 모든 답변 및 평가 이력 삭제
-- 운영 정책: 세션은 COMPLETED/CANCELED/TIMEOUT 상태로 변경 권장 (물리적 삭제 X)
+- 운영 정책: 세션은 COMPLETED/TIMEOUT 상태로 변경 권장 (물리적 삭제 X)
 
 ## **Exception 및 에러 코드 정의**
 
