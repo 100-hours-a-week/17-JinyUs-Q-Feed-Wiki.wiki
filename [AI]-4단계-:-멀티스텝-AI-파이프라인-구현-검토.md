@@ -12,7 +12,7 @@
     - Faster-Whisper-Large-v3
     - Whisper-Large-v3-Turbo
 - **평가 방식:**
-    - **정량 평가:** Latency(응답 속도), RPS(동시 처리), TPS(생성 속도) 측정
+    - **정량 평가:** Latency(응답 속도), RPS(동시 처리), TPS(생성 속도),WER,CER 측정
 - 데이터 셋
     - [AIHUB 채용면접 인터뷰 데이터(ICT 직군)](https://aihub.or.kr/aihubdata/data/view.do?pageIndex=1&currMenu=115&topMenu=100&srchOneDataTy=DATA004&srchOptnCnd=OPTNCND001&searchKeyword=&srchDetailCnd=DETAILCND001&srchOrder=ORDER001&srchPagePer=20&srchDataRealmCode=REALM002&aihubDataSe=data&dataSetSn=71592) 10개의 sample 사용
 
