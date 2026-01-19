@@ -26,9 +26,9 @@
 | [BE] Kakao OAuth Client 구현 | 1 | Claude.kim | 1 | 01-19 |
 | [BE] DB 연동 (회원 정보) | 0.5 | Claude.kim | 2 | 01-19 |
 | [BE] JWT 토큰 | 0.5 | Claude.kim | 3 | 01-19 |
-| 로그인 컴포넌트 구성 | 0.5 | Claude.kim | 4 | 01-20 |
-| 로그인 화면 퍼블리싱 | 0.5 | Claude.kim | 5 | 01-20 |
-| 로그인 실패 모달 구성 | 0.5 | Claude.kim | 6 | 01-20 |
+| [FE] 로그인 컴포넌트 구성 | 0.5 | Claude.kim | 4 | 01-20 |
+| [FE] 로그인 화면 퍼블리싱 | 0.5 | Claude.kim | 5 | 01-20 |
+| [FE] 로그인 실패 모달 구성 | 0.5 | Claude.kim | 6 | 01-20 |
 | [BE] OAuth 로그인 실패 상세 처리 | 0.5 | Claude.kim | 7 | 01-20 |
 
 ---
