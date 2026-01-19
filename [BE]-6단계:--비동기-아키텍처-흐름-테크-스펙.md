@@ -196,7 +196,7 @@ sequenceDiagram
     participant Timeout as Timeout Scheduler
 
     Client->>API: POST /api/v1/interview/sessions
-    API->>DB: PRACTICE_SESSION 생성 (status=READY)
+    API->>DB: ANSWER_SESSION 생성 (status=READY)
     API->>DB: 초기 질문 선정
     API->>Kafka: TTSRequested 이벤트 발행
     API->>Kafka: SessionCreated 이벤트 발행
