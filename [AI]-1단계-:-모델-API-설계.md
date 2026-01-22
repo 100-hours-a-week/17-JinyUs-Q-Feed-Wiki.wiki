@@ -2,12 +2,12 @@
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| **POST** | `/v1/stt` | 음성 파일을 텍스트로 변환 (STT) |
-| **POST** | `/v1/interview/feedback/request` | AI 피드백 생성 요청 |
-| **POST** | `/v2/portfolio/sync` | 사용자 포트폴리오 데이터를 AI 서버 동기화 (RAG DB) |
-| **POST** | `/v2/interview/follow-up` | 사용자 답변을 분석하여 꼬리질문 생성 |
-| **POST** | `/v2/interview/feedback/callback` | 피드백 생성 결과 전송 (Callback API) |
-| **POST**  | `/v2/tts` | 텍스트를 음성파일로 변환(TTS) |
+| **POST** | `/ai/stt` | 음성 파일을 텍스트로 변환 (STT) |
+| **POST** | `/ai/interview/feedback/request` | AI 피드백 생성 요청 |
+| **POST** | `/ai/portfolio/sync` | 사용자 포트폴리오 데이터를 AI 서버 동기화 (RAG DB) |
+| **POST** | `/ai/interview/follow-up` | 사용자 답변을 분석하여 꼬리질문 생성 |
+| **POST** | `/ai/interview/feedback/callback` | 피드백 생성 결과 전송 (Callback API) |
+| **POST**  | `/ai/tts` | 텍스트를 음성파일로 변환(TTS) |
 
 ---
 
@@ -17,7 +17,7 @@
 
 > 음성 파일을 업로드하여 텍스트로 변환합니다.
 > 
-- **URL:** `/v1/stt`
+- **URL:** `/ai/stt`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -27,28 +27,36 @@
 | --- | --- | --- | --- | --- |
 | `user_id` | Long | Y |  | 사용자 ID |
 | `session_id` | Long | Y |  | 면접 세션 식별자 |
-| `audio_file` | file | Y | - 지원 파일 확장자: `.mp3`, `.wav`, `.m4a`, `.webm`
-- 최대 파일 크기: 10MBㅇ | 음성 파 |
+| `audio_url` | String | Y | - 지원 파일 확장자: `.mp3`,`.m4a`
+- 최대 파일 크기: 10MB | S3에 저장된 음성 파일 주소 |
 
 **Request Example**
 
 ```json
 {
-	"user_id" : "user_1",
-	"session_id" : "session_1",
-	"aduio_file" : 
+    "user_id": 1,
+    "session_id": 123,
+    "audio_url" : "/Users/kimyoon/Documents/yoon/project/qfeed/audio_data/ckmk_a_ict_f_n_66943.mp3"
 }
 ```
+
+| **Name** | **Type** | **Required** | **Constraint** | **Description** |
+| --- | --- | --- | --- | --- |
+| **message** | String | Y | `speech_to_text_success` | 200 응답 상태 메시지 |
+| **user_id** | Long | Y | - | 사용자 고유 ID (식별자) |
+| **session_id** | Long | Y | - | 면접 연습 세션 ID (식별자) |
+| **text** | String | Y | - | 음성 인식(STT)을 통해 변환된 텍스트 |
 
 **Response Example (200 OK)**
 
 ```json
 {
-  "message": "speach_to_text_success",
-  "data": {
-    "text": "변환된 텍스트 내용입니다. 저희 프로젝트에서는...",
-    "char_count": 1845
-  }
+    "message": "speech_to_text_success",
+    "data": {
+        "user_id": 1,
+        "session_id": 123,
+        "text": " 글로벌 인재가 되면 전세계의 다양한 사람들을 만나게 됩니다. 서로 간에 문화의 차이가 많기 때문에 이것을 받아들이고 같이 일을 하기 위해서는 수용력이 만나고 그렇게 해서 다양한 생각과 의견, 가치관, 다양한 업무 스타일 등 이런 것들을 많이 경험을 해보면서 선입견이나 편견을 가지지 않고 서로의 다른 점을 이해하고 있습니다. 그래서 저는 이것을 위해서 다양한 사람들을 만나기 위해 어느 여행을 가도 새로운 사람을 만나 이야기하려고 게스트하우스에 가는 편이고 그 외에도 여러가지 다양한 모임을 하면서 새로운 사람을 만나 이야기하는 것을 많이 해보려고 노력하고 있습니다."
+    }
 }
 ```
 
@@ -68,13 +76,11 @@
 | 502 | `STT_SERVICE_UNAVAILABLE` | STT 서비스 연결 실패 | Runpod 서버 연결 불가 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
 
----
-
 ### 2.2. 피드백 생성 요청 (Trigger)
 
 > 백엔드 서버가 AI 서버에게 특정 면접 세션에 대한 피드백 생성을 요청합니다. AI서버 백그라운드에서 분석 작업을 시작합니다.
 > 
-- **URL:** `/v1/interview/feedback/request`
+- **URL:** `/ai/interview/feedback/request`
 - **Method:** `POST`
 - **Content-Type:** `application/json`
 
@@ -84,21 +90,56 @@
 | --- | --- | --- | --- | --- |
 | `user_id` | Long | Y |  | 사용자 ID (식별자) |
 | `question_id` | Long | Y |  | 문제 ID (식별자) |
-| `category` | String | Y |  | 문제 카테고리 명 (예: "CS기초", "시스템디자인") |
-| `question` | list | Y |  | 문제 질문 텍스트 |
-| `answer_text` | list | Y |  | 사용자의 답변 텍스트 |
+| `interview_type` | string | Y |  | `PRACTICE_INTERVIEW | REAL_INTERVIEW`  |
+| `question_type` | string | Y |  | `CS | SYSTEM_DESIGN | PORTFOLIO` |
+| `category` | String | N |  | category: OS | NETWORK | DB | DATA_STRUCTURE | ALGORITHM |
+| `question` | string | Y |  | 문제 질문 텍스트 |
+| `answer_text` | string | Y |  | 사용자의 답변 텍스트 |
 
 **Request Example**
 
 ```json
 {
-  "user_id": 12345,
-  "question_id": 789,
-  "category": "CS기초",
-  "question": "TCP와 UDP의 차이점에 대해 설명해주세요.",
-  "answer": "TCP는 연결 지향적이고 신뢰성이 있습니다. UDP는 비연결형이고 빠르지만 신뢰성이 낮습니다. TCP는 3-way handshake를 사용하고, UDP는 그렇지 않습니다."
+  "user_id": 101,
+  "question_id": 505,
+  "interview_type": "PRACTICE_INTERVIEW",
+  "question_type": "CS",
+  "category": "DATABASE",
+  "question": "RDBMS와 NoSQL의 차이점에 대해 설명해주세요.",
+  "answer_text": "RDBMS는 엄격한 스키마가 존재하고 SQL을 사용해 데이터를 관리하는 반면, NoSQL은 스키마가 유연하고 수평적 확장이 용이하며 Document나 Key-Value 형태로 데이터를 저장합니다."
 }
 ```
+
+| **Name** | sub | **Type** | **Required** | **Constraint** | **Description** |
+| --- | --- | --- | --- | --- | --- |
+| `user_id` |  | Long | Y |  | 사용자 ID |
+| `interview_type` |  | string | Y | `PRACTICE_INTERVIEW`, `REAL_INTERVIEW` | 인터뷰 모드 |
+| **`question_type`** |  | string | Y | `CS`
+`SYSTEM_DESIGN`
+`PORTFOLIO` | 질문 유형 |
+| **`question_id`** |  | Long | Y | - | 문제 ID (식별자) |
+| `metrics` | `name`
+`score` 
+`comment` | list | Y | nullabe | name : 루브릭 척도명
+score : 척도 점수
+comment : 평가 근거 |
+| `weakness` |  | boolean | Y | nullable | 답변의 취약함 여부(true/false) |
+| `feedback` |  | string | Y | nullable | strength, improvement로 나눠서 피드백 제공 |
+| `bad_case_feedback` | `type
+message
+guidance` | string | N |  | type 
+`REFUSE_TO_ANSWER` : *답변 거부* 
+`TOO_SHORT` : *너무 짧은 답변* 
+`INAPPROPRIATE :` *부적절한 내용
+message*
+`REFUSE_TO_ANSWER` : 답변이 감지되지 않았습니다
+`TOO_SHORT` : 답변이 너무 짧습니다
+`INAPPROPRIATE :` **부적절한 답변이 감지되었습니다.
+guidance
+REFUSE_TO_ANSWER 
+`REFUSE_TO_ANSWER` : 문에 대한 답변을 입력해주세요. 음성이 제대로 녹음되지 않았다면 다시 시도해주세요.
+`TOO_SHORT` : 면접관이 이해할 수 있도록 더 자세하게 설명해주세요. 구체적인 예시나 근거를 포함하면 좋습니다.
+`INAPPROPRIATE :` **질문과 관련된 기술적인 내용으로 답변해주세요. |
 
 **Response Example**
 
@@ -106,40 +147,69 @@
 즉시 분석 결과를 반환합니다.
 
 ```json
+
 {
-  "message" : "ai_feedback_success",
-  "data" : {
-  "metrics": [
-    {
-      "name": "정확도",
-      "score": 85
-    },
-    {
-      "name": "논리력",
-      "score": 78
-    },
-    {
-      "name": "구체성",
-      "score": 70
-    },
-    {
-      "name": "간결성",
-      "score": 82
+    "message": "success",
+    "data": {
+        "user_id": 101,
+        "interview_type": "PRACTICE_INTERVIEW",
+        "question_type": "CS",
+        "category" : "DATABASE"
+        "question_id": 505,
+        "metrics": [
+            {
+                "name": "정확도",
+                "score": 4,
+                "comment": "RDBMS와 NoSQL의 핵심적인 차이점(스키마, 확장성, 데이터 모델)을 기술적 오류 없이 정확하게 설명했습니다. 하지만 ACID vs BASE와 같은 심층적인 트레이드오프나 동작 원리에 대한 통찰이 포함되지 않아 5점이 아닌 4점을 부여했습니다."
+            },
+            {
+                "name": "논리력",
+                "score": 3,
+                "comment": "RDBMS와 NoSQL을 병렬적으로 비교하는 구조로 이해하기 쉽습니다. 하지만 각 특징이 '왜' 중요한지, 어떤 결과를 낳는지에 대한 인과관계 설명 없이 사실을 나열하는 데 그쳐 '단순 나열' 기준에 따라 3점을 부여했습니다."
+            },
+            {
+                "name": "구체성",
+                "score": 3,
+                "comment": "'Document', 'Key-Value' 등 데이터 모델을 언급했지만, 이는 교과서적인 수준의 설명에 해당합니다. MySQL, MongoDB와 같은 구체적인 DB 제품 예시나, 어떤 서비스에 어떤 DB를 선택할지에 대한 실제 사례가 없어 '일반적 수준' 기준에 따라 3점을 부여했습니다."
+            },
+            {
+                "name": "완성도",
+                "score": 3,
+                "comment": "스키마, 확장성 등 주요 차이점은 언급했으나, RDBMS의 강점인 트랜잭션(ACID)과 NoSQL의 특징인 최종 일관성(BASE)이라는 핵심적인 비교 포인트를 누락했습니다. 이처럼 중요한 하위 개념이 빠져있어 '일부 누락' 기준에 따라 3점을 부여했습니다."
+            },
+            {
+                "name": "전달력",
+                "score": 5,
+                "comment": "한 문장 안에 핵심 내용을 군더더기 없이 명확하게 전달했습니다. 불필요한 서론이나 사족 없이 질문의 요지에 바로 답하는 전달력이 돋보여 5점을 부여했습니다."
+            }
+        ],
+        "bad_case": null,
+        "weakness": true,
+        "feedback": {
+            "strengths": "• RDBMS와 NoSQL의 핵심적인 차이점인 스키마 유연성, 확장성, 데이터 모델을 기술적 오류 없이 정확하게 이해하고 설명해주셨습니다.\n• 질문의 핵심을 파악하고, 군더더기 없이 한 문장으로 명료하게 답변하는 전달력이 매우 인상적입니다. 두괄식으로 답변하는 좋은 습관을 가지고 계십니다.",
+            "improvements": "• 각 데이터베이스의 특징을 나열하는 것을 넘어, '왜' 그런 특징이 중요한지 인과관계를 함께 설명하면 논리력이 한층 강화될 것입니다. 예를 들어, 'RDBMS는 엄격한 스키마를 통해 데이터의 정합성을 보장하는 데 유리하다'와 같이 설명하는 방식입니다. 여기에 RDBMS의 강점인 트랜잭션(ACID)과 NoSQL의 특징인 최종 일관성(BASE) 개념을 추가하여 비교한다면, 기술에 대한 깊이 있는 이해를 보여줄 수 있습니다.\n• 답변에 구체적인 제품 예시와 실제 사용 사례를 더하면 훨씬 설득력 있는 답변이 될 것입니다. 'RDBMS에는 MySQL이, NoSQL에는 MongoDB가 있다'와 같이 실제 기술 스택을 언급하고, '금융 결제처럼 정합성이 중요한 곳에는 RDBMS를, 소셜 미디어 피드처럼 빠른 확장과 유연성이 필요할 땐 NoSQL을 사용한다'는 식으로 적용 사례를 제시하는 연습을 해보시길 추천합니다."
+        }
     }
-    {
-      "name": "전달력",
-      "score": 82
-    }
-    
-  ],
-  "bad_case": null,
-  "feedback": {
-    "strengths": "TCP와 UDP의 핵심 차이점인 연결 지향성과 신뢰성을 정확하게 설명하셨습니다. 3-way handshake를 언급하여 TCP의 연결 수립 과정에 대한 이해도가 높다는 것을 보여주셨고, 각 프로토콜의 사용 사례를 적절히 구분하여 설명하셨습니다.",
-    "improvements": "TCP의 흐름제어와 혼잡제어 메커니즘에 대한 설명이 부족했습니다. 또한 UDP를 사용하는 구체적인 예시(DNS, 스트리밍 등)를 추가하면 더 좋았을 것입니다. 각 프로토콜의 헤더 구조나 오버헤드 차이에 대해서도 언급하면 답변의 깊이가 더해질 수 있습니다."
-  }
-  }
 }
 
+//bad case일 경우
+{
+    "message": "bad_case_detected",
+    "data": {
+        "user_id": 101,
+        "interview_type": "PRACTICE_INTERVIEW",
+        "question_type": "CS",
+        "question_id": 505,
+        "bad_case_feedback": {
+            "type": "REFUSE_TO_ANSWER",
+            "message": "답변이 감지되지 않았습니다.",
+            "guidance": "질문에 대한 답변을 입력해주세요. 음성이 제대로 녹음되지 않았다면 다시 시도해주세요."
+        },
+        "metrics": null,
+        "weakness": null,
+        "feedback": null
+    }
+}
 ```
 
 **V2: 실전 모드, 연습모드 모두 비동기 처리(비동기 처리 - Asynchronous)**
@@ -219,8 +289,6 @@ bad case filter -> weakness(LLM) -> tail_question(LLM) 순으로 필터링
 | 502 | `LLM_SERVICE_UNAVAILABLE` | LLM 서비스 연결 실패 | LLM API 연결 불가 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
 
----
-
 ### 2.3. 포트폴리오 동기화 (RAG DB Update)
 
 > 사용자의 포트폴리오 데이터(3개의 프로젝트)를 AI 서버로 전송합니다. AI 서버는 이 데이터를 임베딩(Embedding)하여 벡터 DB(Vector DB)에 저장하고 유사 포토폴리오를 검사 시에 사용합니다
@@ -288,8 +356,6 @@ Error code
 | 502 | `VECTOR_DB_CONNECTION_FAILED` | 벡터 DB 연결 실패 |  연결 불가 |
 | 503 | `VECTOR_DB_WRITE_FAILED` | 벡터 DB 저장 실패 | 벡터 데이터 저장 중 오류 |
 | 503 | `SERVICE_TEMPORARILY_UNAVAILABLE` | 일시적 서비스 중단 | 서버 점검, 과부하 |
-
----
 
 ### 2.4. 면접 꼬리질문 생성 (Follow-up Question) - v2
 
@@ -367,8 +433,6 @@ Error Code
 | 503 | `AI_SERVICE_TIMEOUT` | AI 서비스 타임아웃 | LLM 또는 TTS 서비스 응답 시간 초과 |
 | 503 | `VECTOR_DB_UNAVAILABLE` | 벡터 DB 이용 불가 | vector DB 연결 실패 |
 
----
-
 ### 2.5. 피드백 생성 완료 (Callback) - v2
 
 > AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
@@ -439,15 +503,13 @@ Error Code
 
 ```
 
----
-
 ### 2.6. TTS (텍스트→음성파일) - V2
 
 > AI 서버(Worker)에서 면접 세션(연습모드, 실전모드)에 대한 종합 피드백 생성이 완료되면, 백엔드 서버로 결과를 전송(Callback)합니다.
 > 
 - **URL:** `/v2/tts`
 - **Method:** `POST`
-- **Content-Type:** `application/json`
+- **Content-Type:** `multipart/form-data`
 
 **Request Body**
 
@@ -489,3 +551,14 @@ Error Code
 | **500** | `TTS_PROCESSING_ERROR` | TTS 처리 중 오류 | - TTS 모델 처리 실패- 알 수 없는 서버 오류 |
 | **502** | `TTS_SERVICE_ERROR` | TTS 서비스 연동 실패 | - 외부 TTS API 응답 없음- TTS 서비스 다운 |
 | **503** | `SERVICE_UNAVAILABLE` | 서비스 일시 불가 | - TTS 서비스 점검 중- 큐 적체로 인한 일시적 처리 불가 |
+
+## 3. API가 서비스 전체 구조에서 차지하는 역할과 연동 관계에 대한 설명
+
+| **Name** | **Type** | **Required** | **Constraint** | **Description** |
+| --- | --- | --- | --- | --- |
+| **metrics** | Long | Y | - | 루브릭 평가 결과 및 평가 근거(comment) |
+| **question_id** | Long | Y | - | 문제 ID (식별자) |
+| **type** | string | N | type: `PRACTICE_INTERVIEW` | 인터뷰 타입 |
+| **category** | String | Y | category: `OS` | 문제 카테고리 (예: CS, OS) |
+| **question** | string | Y | - | 문제 질문 텍스트 |
+| **answer_text** | string | Y | - | 사용자의 답변 텍스트 |
