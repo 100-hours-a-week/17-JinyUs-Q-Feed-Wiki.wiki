@@ -40,6 +40,7 @@
 }
 ```
 
+**Response data**
 | **Name** | **Type** | **Required** | **Constraint** | **Description** |
 | --- | --- | --- | --- | --- |
 | **message** | String | Y | `speech_to_text_success` | 200 응답 상태 메시지 |
