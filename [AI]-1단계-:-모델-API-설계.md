@@ -110,37 +110,17 @@
   "answer_text": "RDBMS는 엄격한 스키마가 존재하고 SQL을 사용해 데이터를 관리하는 반면, NoSQL은 스키마가 유연하고 수평적 확장이 용이하며 Document나 Key-Value 형태로 데이터를 저장합니다."
 }
 ```
-
+**Response data**
 | **Name** | sub | **Type** | **Required** | **Constraint** | **Description** |
 | --- | --- | --- | --- | --- | --- |
 | `user_id` |  | Long | Y |  | 사용자 ID |
 | `interview_type` |  | string | Y | `PRACTICE_INTERVIEW`, `REAL_INTERVIEW` | 인터뷰 모드 |
-| **`question_type`** |  | string | Y | `CS`
-`SYSTEM_DESIGN`
-`PORTFOLIO` | 질문 유형 |
+| **`question_type`** |  | string | Y | `CS`,`SYSTEM_DESIGN`,`PORTFOLIO` | 질문 유형 |
 | **`question_id`** |  | Long | Y | - | 문제 ID (식별자) |
-| `metrics` | `name`
-`score` 
-`comment` | list | Y | nullabe | name : 루브릭 척도명
-score : 척도 점수
-comment : 평가 근거 |
+| `metrics` | `name`,`score`,`comment` | list | Y | nullabe | name : 루브릭 척도명<br>score : 척도 점수<br>comment : 평가 근거 |
 | `weakness` |  | boolean | Y | nullable | 답변의 취약함 여부(true/false) |
 | `feedback` |  | string | Y | nullable | strength, improvement로 나눠서 피드백 제공 |
-| `bad_case_feedback` | `type
-message
-guidance` | string | N |  | type 
-`REFUSE_TO_ANSWER` : *답변 거부* 
-`TOO_SHORT` : *너무 짧은 답변* 
-`INAPPROPRIATE :` *부적절한 내용
-message*
-`REFUSE_TO_ANSWER` : 답변이 감지되지 않았습니다
-`TOO_SHORT` : 답변이 너무 짧습니다
-`INAPPROPRIATE :` **부적절한 답변이 감지되었습니다.
-guidance
-REFUSE_TO_ANSWER 
-`REFUSE_TO_ANSWER` : 문에 대한 답변을 입력해주세요. 음성이 제대로 녹음되지 않았다면 다시 시도해주세요.
-`TOO_SHORT` : 면접관이 이해할 수 있도록 더 자세하게 설명해주세요. 구체적인 예시나 근거를 포함하면 좋습니다.
-`INAPPROPRIATE :` **질문과 관련된 기술적인 내용으로 답변해주세요. |
+| `bad_case_feedback` | `type`,`message`,`guidance` | string | N |  | type : `REFUSE_TO_ANSWER` : 답변 거부<br>`TOO_SHORT` : 너무 짧은 답변<br>`INAPPROPRIATE :` 부적절한 내용<br>message : 답변이 감지되지 않았습니다<br>TOO_SHORT : 답변이 너무 짧습니다<br>INAPPROPRIATE : 부적절한 답변이 감지되었습니다<br>guidance : 답변이 감지되지 않았습니다. 음성이 제대로 녹음되지 않았다면 다시 시도해주세요. |
 
 **Response Example**
 
