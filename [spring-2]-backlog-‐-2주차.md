@@ -1,7 +1,7 @@
 # 풀스택
 
 ## 풀스택 WBS 이미지
-![image](https://www.notion.so/jinyshin/4-2ed4cff723268071a09bc551e36acb50?source=copy_link#2f34cff723268034b273dbc03825f357)
+![image](https://github.com/user-attachments/assets/1ac05ba7-9dd0-4a99-b052-ffeaca2ac162)
 
 ## 풀스택 백로그 요약
 
