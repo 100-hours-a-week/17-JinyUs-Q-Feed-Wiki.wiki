@@ -1,6 +1,6 @@
 # 프로젝트 이름 Backend Wiki
 ### [서비스 바로가기](여기에_서비스_URL_삽입)
-[Backend Repository](https://github.com/100-hours-a-week/17-team-League-of-Interview-be)
+[Backend Repository](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-BE)
 
 <br />
 
