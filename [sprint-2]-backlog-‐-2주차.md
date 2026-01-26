@@ -1,5 +1,8 @@
 # 클라우드
 
+## 클라우드 WBS 이미지
+![image](https://github.com/user-attachments/assets/928e4307-fa2d-41b4-b8d8-e86f0b820a53)
+
 ## 클라우드 백로그 요약
 
 작업 | 기한 | 이슈 만들 사람 | 우선순위
