@@ -1,7 +1,7 @@
 # 클라우드
 
 ## 클라우드 WBS 이미지
-![image](https://github.com/user-attachments/assets/928e4307-fa2d-41b4-b8d8-e86f0b820a53)
+![image](https://github.com/user-attachments/assets/4d48514b-cec4-421f-8f2a-8a39e5280b99)
 
 ## 클라우드 백로그 요약
 
