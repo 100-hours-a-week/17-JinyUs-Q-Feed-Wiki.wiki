@@ -87,6 +87,9 @@ Exception 처리 단일화 | 2026-02-01 (일) | 2 | 2
 
 # AI
 
+## AI WBS 이미지
+![image](https://github.com/user-attachments/assets/c7e2bbe7-b0c9-463c-87f2-51915fbc227f)
+
 ## AI 백로그 요약
 
 | 작업 | 기한 | 우선순위 |
