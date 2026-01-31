@@ -210,7 +210,7 @@ Session의 목적은 **침해 “방지”가 아니라 “확산 차단”**
 ### 운영 서버
 
 ```
-IAMRole + Session + Presigned URL
+IAM Role + Session + Presigned URL
 ```
 
 ### 로컬/개발
