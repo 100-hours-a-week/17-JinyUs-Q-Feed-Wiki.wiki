@@ -111,6 +111,10 @@ perf | O
 ## 트러블 슈팅
 - [1. 트러블 슈팅 제목](링크)
 
+<br .>
+## 설계 고민
+ - [1. AWS Static Key vs Session Token: AWS 인증 방식 보안 비교 정리](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-Wiki/wiki/Static-Key-vs-Session-Token:-AWS-%EC%9D%B8%EC%A6%9D-%EB%B0%A9%EC%8B%9D-%EB%B3%B4%EC%95%88-%EB%B9%84%EA%B5%90-%EC%A0%95%EB%A6%AC)
+
 <br />
 
 ## ERD
