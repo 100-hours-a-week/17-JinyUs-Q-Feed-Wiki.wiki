@@ -85,8 +85,6 @@
 
 | 작업 | 시작일 | 기한 | 우선순위 | 예상 소요 시간 |
 | --- | --- | --- | --- | --- |
-| 대상 리스트업
-  - [BE 리팩토링](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-BE/issues/104)
-  - [FE 리팩토링](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-FE/issues/46) | 02.02 (월) | 02.03 (화) | 0 | 4h |
+| 대상 리스트업 <br/>    - [BE 리팩토링](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-BE/issues/104)<br/>    - [FE 리팩토링](https://github.com/100-hours-a-week/17-JinyUs-Q-Feed-FE/issues/46) | 02.02 (월) | 02.03 (화) | 0 | 4h |
 | 리팩토링 진행 | 02.02 (월) | 02.06 (금) | 0 | 산정 불가 |
 | 문서화 진행 | 02.02 (월) | 02.06 (금) | 0 | 산정 불가 |
