@@ -2,6 +2,10 @@
 >
 ## 1. 서비스 아키텍처 다이어그램
 
+### V1 : 사용자 답변에 대해 AI가 피드백을 생성하는 MVP 기능 개발
+
+<img width="1231" height="1324" alt="v1 아키텍처 drawio" src="https://github.com/user-attachments/assets/2e78142f-c229-4205-8ca9-994e0d659fd8" />
+
 <img width="652" height="479" alt="스크린샷 2026-01-08 오후 5 34 54" src="https://github.com/user-attachments/assets/de7a4662-f40b-4d7d-a83d-8536a663de72" />
 
 ## 2. 모듈별 책임과 기능
