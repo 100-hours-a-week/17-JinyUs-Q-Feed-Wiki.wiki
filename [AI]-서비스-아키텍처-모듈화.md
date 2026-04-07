@@ -4,7 +4,7 @@
 
 ### V1 : 사용자 답변에 대해 AI가 피드백을 생성하는 MVP 기능 개발
 
-<img width="400" height="450" alt="v1 아키텍처 drawio (2)" src="https://github.com/user-attachments/assets/173eba91-5af7-423f-8608-d6d79df47dbc" />
+<img width="450" height="450" alt="v1 아키텍처 drawio (2)" src="https://github.com/user-attachments/assets/173eba91-5af7-423f-8608-d6d79df47dbc" />
 
 ### V2 : 사용자 답변에 대해 AI가 피드백을 생성하는 MVP 기능 개발
 
