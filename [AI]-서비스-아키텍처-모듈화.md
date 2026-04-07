@@ -8,6 +8,9 @@
 
 ### V2 : 사용자 답변에 대해 AI가 피드백을 생성하는 MVP 기능 개발
 
+<img width="1500" height="750" alt="v2_아키텍처 drawio" src="https://github.com/user-attachments/assets/0ae010b1-5a8a-4e58-a8b2-992eab460e8f" />
+
+
 <img width="652" height="479" alt="스크린샷 2026-01-08 오후 5 34 54" src="https://github.com/user-attachments/assets/de7a4662-f40b-4d7d-a83d-8536a663de72" />
 
 ## 2. 모듈별 책임과 기능
