@@ -10,6 +10,7 @@
 
 <img width="1350" height="550" alt="v2_아키텍처 drawio" src="https://github.com/user-attachments/assets/0ae010b1-5a8a-4e58-a8b2-992eab460e8f" />
 
+### V3 : 자체 모델 서빙 + 실전모듣 질문생성 기능 구현 + 파이프라인 고도화
 
 <img width="652" height="479" alt="스크린샷 2026-01-08 오후 5 34 54" src="https://github.com/user-attachments/assets/de7a4662-f40b-4d7d-a83d-8536a663de72" />
 
