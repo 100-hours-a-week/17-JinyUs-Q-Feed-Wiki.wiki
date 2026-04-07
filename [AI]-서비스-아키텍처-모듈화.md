@@ -6,7 +6,7 @@
 
 <img width="450" height="450" alt="v1 아키텍처 drawio (2)" src="https://github.com/user-attachments/assets/173eba91-5af7-423f-8608-d6d79df47dbc" />
 
-### V2 : 사용자 답변에 대해 AI가 피드백을 생성하는 MVP 기능 개발
+### V2 : 자체 모델 서빙 + 실전모듣 질문생성 기능 구현 + 파이프라인 고도화
 
 <img width="1350" height="550" alt="v2_아키텍처 drawio" src="https://github.com/user-attachments/assets/0ae010b1-5a8a-4e58-a8b2-992eab460e8f" />
 
